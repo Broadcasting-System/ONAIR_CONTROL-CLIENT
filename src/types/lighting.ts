@@ -69,6 +69,29 @@ export interface LightingState {
   /** 지금 켜 둔 채널 시험 값 {주소: 값} */
   channelTest?: Record<string, number>;
   sentAt?: number | null;
+  /** 지금 도는 효과. 옛 서버에는 키가 없다 (그때는 효과 칸을 숨긴다) */
+  effect?: LightingEffect | null;
+}
+
+/** 조작 화면 효과 — 깜빡임·난리·무지개·숨쉬기 */
+export type EffectKind = "strobe" | "party" | "rainbow" | "pulse";
+
+export interface LightingEffect {
+  kind: EffectKind;
+  /** 끝나는 시각 (epoch 초) */
+  endsAt: number;
+  /** 1초에 깜빡이는 횟수 */
+  rate: number;
+  seconds: number;
+}
+
+/** 효과 시작 요청. fixtures 를 빼면 전체 조명 */
+export interface EffectRequest {
+  kind: EffectKind;
+  /** 1~60 */
+  seconds: number;
+  rate?: number;
+  fixtures?: string[];
 }
 
 /** 조명 목록 저장에 보내는 한 줄 — id 가 비면 서버가 만든다 */
@@ -137,4 +160,23 @@ export function swatchOf(color?: LightColor | null): string {
     }
   }
   return best.swatch;
+}
+
+/** 지금 색과 같은 색 버튼 (빨·초·파가 같으면 같은 색으로 본다) */
+export function presetOf(color: LightColor | undefined): ColorPreset | null {
+  if (!color) return null;
+  return (
+    COLOR_PRESETS.find((p) => (["r", "g", "b"] as const).every((k) => (p.value[k] ?? 0) === (color[k] ?? 0))) ?? null
+  );
+}
+
+const hex = (n: number | undefined) => Math.max(0, Math.min(255, n ?? 0)).toString(16).padStart(2, "0");
+
+/** 화면에 보일 조명 색 */
+export function lightColor(f: Fixture): string {
+  if (!f.hasColor) return WARM_SWATCH;
+  const c = f.value.color;
+  const preset = presetOf(c);
+  if (preset) return preset.swatch;
+  return c ? `#${hex(c.r)}${hex(c.g)}${hex(c.b)}` : WARM_SWATCH;
 }

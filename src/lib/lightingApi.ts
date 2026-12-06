@@ -1,6 +1,6 @@
 import { del, post, put, request, seg } from "@/lib/http";
 import type {
-  CaptureResult, FixtureItem, FixtureOverlap, LightColor, LightingConnection, LightingState, LightScene,
+  CaptureResult, EffectRequest, FixtureItem, FixtureOverlap, LightColor, LightingConnection, LightingEffect, LightingState, LightScene,
 } from "@/types/lighting";
 
 const base = (hall: string) => `/halls/${seg(hall)}/lighting`;
@@ -18,6 +18,9 @@ export const lightingApi = {
   saveScene: (hall: string, name: string, fade: number) =>
     post<LightScene>(`${base(hall)}/scenes`, { name, fade }),
   deleteScene: (hall: string, sceneId: string) => del<{ success: boolean }>(`${base(hall)}/scenes/${seg(sceneId)}`),
+  // 효과 — 정한 초만큼 돌고 끝나면 원래 상태로. 멈추면 바로 원래 상태로
+  startEffect: (hall: string, body: EffectRequest) => post<LightingEffect>(`${base(hall)}/effect`, body),
+  stopEffect: (hall: string) => del<{ success: boolean }>(`${base(hall)}/effect`),
 
   // 조명 세팅 (관리자) — 조명 목록·연결 방식. 연결을 저장하면 이 공간의 조명 설정이 생긴다
   updateConfig: (hall: string, fixtures: FixtureItem[]) =>
