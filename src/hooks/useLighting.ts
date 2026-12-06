@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { lightingApi } from "@/lib/lightingApi";
 import { toast } from "@/components/common/Toast";
-import type { LightColor, LightingState } from "@/types/lighting";
+import type { EffectRequest, LightColor, LightingState } from "@/types/lighting";
 
 const POLL_MS = 3000;
 
@@ -95,6 +95,29 @@ export function useLighting(hallId: string | null) {
     onError: fail,
   });
 
+  const effectMutation = useMutation({
+    mutationFn: (body: EffectRequest) => lightingApi.startEffect(hallId as string, body),
+    onMutate: async ({ kind, seconds, rate }) => {
+      await qc.cancelQueries({ queryKey: key });
+      patchCache((s) => ({ ...s, effect: { kind, seconds, rate: rate ?? 0, endsAt: Date.now() / 1000 + seconds } }));
+    },
+    onSuccess: (effect) => {
+      if (effect && typeof effect.endsAt === "number") patchCache((s) => ({ ...s, effect }));
+      refresh();
+    },
+    onError: fail,
+  });
+
+  const stopEffectMutation = useMutation({
+    mutationFn: () => lightingApi.stopEffect(hallId as string),
+    onMutate: async () => {
+      await qc.cancelQueries({ queryKey: key });
+      patchCache((s) => ({ ...s, effect: null }));
+    },
+    onSuccess: () => refresh(),
+    onError: fail,
+  });
+
   const deleteSceneMutation = useMutation({
     mutationFn: (sceneId: string) => lightingApi.deleteScene(hallId as string, sceneId),
     onSuccess: () => refresh(),
@@ -105,6 +128,8 @@ export function useLighting(hallId: string | null) {
     state: query.data,
     isLoading: query.isLoading,
     error: query.error as Error | null,
+    // 여러 조명을 한 번에 (fixtures 를 빼면 전체)
+    set: (body: { fixtures?: string[]; intensity?: number; color?: LightColor }) => setMutation.mutate(body),
     setIntensity: (fixtureId: string, intensity: number) => setMutation.mutate({ fixtures: [fixtureId], intensity }),
     setColor: (fixtureId: string, color: LightColor) => setMutation.mutate({ fixtures: [fixtureId], color }),
     // 색 LED 전체를 한 색으로 (밝기만 되는 조명은 그대로)
@@ -116,5 +141,7 @@ export function useLighting(hallId: string | null) {
     saveScene: (name: string, fade: number) => saveSceneMutation.mutate({ name, fade }),
     isSavingScene: saveSceneMutation.isPending,
     deleteScene: (sceneId: string) => deleteSceneMutation.mutate(sceneId),
+    startEffect: (body: EffectRequest) => effectMutation.mutate(body),
+    stopEffect: () => stopEffectMutation.mutate(),
   };
 }

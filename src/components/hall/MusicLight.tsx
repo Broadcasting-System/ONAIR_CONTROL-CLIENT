@@ -8,12 +8,11 @@ import { OnSwitch } from "@/components/hall/AutoAudio";
 import EmptyState from "@/components/common/EmptyState";
 import NeonButton from "@/components/common/NeonButton";
 import Select from "@/components/common/Select";
-import { lightColor } from "@/components/hall/LightStrip";
 import { useMusicLight, useMusicShow } from "@/hooks/useMusicLight";
 import { musicLightApi } from "@/lib/autoAudioApi";
 import { lightingApi } from "@/lib/lightingApi";
 import { cn } from "@/lib/utils";
-import { WARM_SWATCH, swatchOf, type Fixture } from "@/types/lighting";
+import { WARM_SWATCH, lightColor, swatchOf, type Fixture } from "@/types/lighting";
 import {
   LANE_INFO,
   type MusicLightSettings,

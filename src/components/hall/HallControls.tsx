@@ -110,7 +110,8 @@ export function Panel({
   tour,
   action,
 }: {
-  title: string;
+  /** 비우면 제목 줄 없이 판만 */
+  title?: string;
   hint?: string;
   className?: string;
   children: React.ReactNode;
@@ -127,11 +128,13 @@ export function Panel({
         className,
       )}
     >
-      <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 md:mb-4">
-        <h3 className="whitespace-nowrap font-mbc text-[20px] text-white md:text-2xl">{title}</h3>
-        {hint && <span className="font-pretendard text-[13px] text-white/40">{hint}</span>}
-        {action && <div className="ml-auto self-center">{action}</div>}
-      </div>
+      {(title || action) && (
+        <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 md:mb-4">
+          {title && <h3 className="whitespace-nowrap font-mbc text-[20px] text-white md:text-2xl">{title}</h3>}
+          {hint && <span className="font-pretendard text-[13px] text-white/40">{hint}</span>}
+          {action && <div className="ml-auto self-center">{action}</div>}
+        </div>
+      )}
       {children}
     </section>
   );
