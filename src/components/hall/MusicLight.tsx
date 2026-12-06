@@ -449,9 +449,15 @@ function UploadBox({
 /** 관리자 — 스트로브 허용·깜빡임 상한·소리 입력 */
 function MusicSettings({
   settings,
+  maxFlash,
+  defaultFlash,
   onSave,
 }: {
   settings: MusicLightSettings;
+  /** 고를 수 있는 최대 (서버가 정한 절대 상한) */
+  maxFlash: number;
+  /** 방송 기준 기본값 — 이보다 크면 공연용 */
+  defaultFlash: number;
   onSave: (s: Partial<MusicLightSettings>) => void;
 }) {
   const [draft, setDraft] = useState(settings);
@@ -469,16 +475,22 @@ function MusicSettings({
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <span className="w-28 text-white/50">1초에 깜빡임</span>
-        {[1, 2, 3].map((n) => (
+        {Array.from({ length: maxFlash }, (_, i) => i + 1).map((n) => (
           <ChoiceButton
             key={n}
             on={draft.maxFlashPerSec === n}
             onClick={() => setDraft({ ...draft, maxFlashPerSec: n })}
           >
-            {n}번까지
+            {n > defaultFlash ? `${n}번 · 공연` : `${n}번까지`}
           </ChoiceButton>
         ))}
       </div>
+      {draft.maxFlashPerSec > defaultFlash && (
+        <Notice>
+          방송 기준(1초 {defaultFlash}번)보다 빨라요. 빛에 민감한 관객이 있으면 공연 전에 알려 주세요. 바꾸면 쇼를 새
+          빠르기로 다시 만들어요.
+        </Notice>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <span className="w-28 text-white/50">실시간 소리 입력</span>
         {(
@@ -844,7 +856,13 @@ export default function MusicLightPanel({
           </button>
           {showSettings && (
             <Panel tour="music.settings" title="음악 조명 설정" className="mt-3">
-              <MusicSettings key={hallId} settings={state.settings} onSave={saveSettings} />
+              <MusicSettings
+                key={hallId}
+                settings={state.settings}
+                maxFlash={state.maxFlashPerSec}
+                defaultFlash={state.defaultFlashPerSec ?? 3}
+                onSave={saveSettings}
+              />
             </Panel>
           )}
         </div>

@@ -191,7 +191,10 @@ export interface MusicLightState {
   settings: MusicLightSettings;
   /** 소리 입력 설명 (없으면 빈 문자열) */
   feed: string;
+  /** 고를 수 있는 깜빡임 최대 (공연용 절대 상한 4, 옛 서버는 3) */
   maxFlashPerSec: number;
+  /** 방송 기준 기본 상한 (3) — 옛 서버에는 없다 */
+  defaultFlashPerSec?: number;
   dimmerMinFade: number;
   fixtures: { led: number; dimmer: number };
   scenes: { id: string; name: string }[];
