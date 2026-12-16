@@ -10,7 +10,7 @@ interface DayItem {
 interface DaySelectorProps {
   days: DayItem[];
   activeDay: DayType;
-  /** 오늘 요일 (주말이면 null) — 칸 아래 빨간 점 */
+  /** 오늘 울리는 칸 (특별 모드면 특별, 주말이면 null) — 칸 아래 빨간 점 */
   today?: DayType | null;
   onSelect: (day: DayType) => void;
   className?: string;
