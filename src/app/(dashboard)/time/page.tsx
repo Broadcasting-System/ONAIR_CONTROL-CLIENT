@@ -146,8 +146,9 @@ export default function TimePage() {
   }, [activeGroup]);
   const { info: device } = useDeviceBell();
 
-  const today = now ? dayTypeOf(now) : null;
   const isLive = liveGroupId === activeGroup.id;
+  // 오늘 울리는 탭 — 특별 시간표로 울리는 그룹은 요일 대신 특별(주말 포함 매일)
+  const today = now ? (isLive && isSpecialActive ? "P" : dayTypeOf(now)) : null;
 
   // 울리는 그룹에 장비 줄이 있으면 적용하기 옆에 장비 상태 한 줄 (서버가 기억하는 마지막 전송)
   const deviceNote = useMemo(() => {
@@ -161,8 +162,8 @@ export default function TimePage() {
       return { text: "장비 못 보냄 · PC로 울려요", bad: true };
     return { text: `장비 ${device.rows}줄 · ${hm(last.at)}`, bad: false };
   }, [isLive, deviceRows, device]);
-  // 지금 시각 선: 오늘 요일을 볼 때, 또는 특별 시간표로 울리는 그룹의 특별 탭을 볼 때
-  const isTodayView = !!now && (activeDay === today || (activeDay === "P" && isLive && isSpecialActive));
+  // 지금 시각 선: 오늘 울리는 탭을 볼 때
+  const isTodayView = !!now && activeDay === today;
   const nowHM = isTodayView && now ? `${pad(now.getHours())}:${pad(now.getMinutes())}` : null;
 
   const sorted = useMemo(() => sortBells(bells), [bells]);
