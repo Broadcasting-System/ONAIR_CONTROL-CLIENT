@@ -3,8 +3,8 @@ import { Group, DayType, Bell, DaySchedule } from "@/types/time";
 import { useBellClipboard } from "./useBellClipboard";
 import { getApiBase } from "@/lib/apiBase";
 import { toast } from "@/components/common/Toast";
-import { DAYS, WEEKDAYS, dayTypeOf } from "@/constants/days";
-import { diffDay, samePair } from "@/components/time/bellUtils";
+import { DAYS, DAY_LABEL, WEEKDAYS, dayTypeOf } from "@/constants/days";
+import { diffDay, mergeDay, samePair } from "@/components/time/bellUtils";
 import { useQueryClient } from "@tanstack/react-query";
 import type { DeviceSyncResult } from "@/constants/deviceBell";
 import { DEVICE_BELL_KEY } from "./useDeviceBell";
@@ -45,13 +45,21 @@ export interface GroupDiff {
   changed: Map<DayType, Set<string>>;
 }
 
+type Versions = Record<string, { week?: string; special?: string } | undefined>;
+
 export const useTimeGroups = () => {
   const [groups, setGroups] = useState<Group[]>(INITIAL_GROUPS);
+  const groupsRef = useRef(groups);
+  useEffect(() => {
+    groupsRef.current = groups;
+  }, [groups]);
   // 서버 시간표를 한 번이라도 받기 전에는 보내지 않는다 (빈 시간표로 덮어쓰지 않게)
   const [loaded, setLoaded] = useState(false);
   // 서버에서 마지막으로 받은 시간표 — 안 보낸 변경을 세고, 재조회가 편집 중인 요일을 덮지 않게 비교한다
   const [server, setServer] = useState<Group[]>(INITIAL_GROUPS);
   const serverRef = useRef<Group[]>(INITIAL_GROUPS);
+  // 화면이 들고 있는 시간표의 서버 버전 — 보낼 때 같이 보내 그사이 다른 기기가 바꿨으면 서버가 막는다 (예전 서버면 없음)
+  const versionsRef = useRef<Versions>({});
   const [activeGroupId, setActiveGroupId] = useState<number>(1);
   const [activeDay, setActiveDay] = useState<DayType>("M");
   // 지금 울리는 그룹과 특별(P) 모드 — 특별 모드는 송출 중인 그룹에 하나뿐인 스위치
@@ -69,6 +77,8 @@ export const useTimeGroups = () => {
     if (today) setActiveDay(today);
   }, []);
 
+  const reloadRef = useRef<() => void>(() => {});
+  const sending = useRef(false);
   const fetchLive = useCallback(async () => {
     try {
       const res = await fetch(`${getApiBase()}/time/active`);
@@ -77,6 +87,8 @@ export const useTimeGroups = () => {
       const groupId = j.activeGroupId != null ? Number(j.activeGroupId) : null;
       const name = typeof j.name === "string" && j.name.trim() ? j.name.trim() : null;
       setLive({ groupId, special: !!j.special, name });
+      // 다른 기기가 시보를 바꿨으면 다시 읽는다 (고치고 있는 요일은 그대로 둔다)
+      if (j.versions && !sending.current && JSON.stringify(j.versions) !== JSON.stringify(versionsRef.current)) reloadRef.current();
       // 화면을 처음 열면 송출 중인 그룹 탭부터
       if (!pickedLiveTab.current) {
         pickedLiveTab.current = true;
@@ -178,8 +190,8 @@ export const useTimeGroups = () => {
   const resetBells = useCallback(() => replaceBells([]), [replaceBells]);
 
   /** 서버 시간표로 화면을 맞춘다. 로컬이 지난번 서버 값 그대로인 요일만 새 값으로 바꾸고,
-   *  고쳐 놓고 안 보낸 요일은 둔다. force 로 준 그룹·요일(방금 보낸 것)은 무조건 서버 값으로. */
-  const fetchTimeTable = useCallback(async (force?: { group: number; days: DayType[] }) => {
+   *  고쳐 놓고 안 보낸 시보는 둔다(같은 요일이 서버에서도 바뀌었으면 시보마다 합친다). sent 는 방금 보낸 시보. */
+  const fetchTimeTable = useCallback(async (sent?: { group: number; days: DaySchedule[] }) => {
     try {
       const res = await fetch(`${getApiBase()}/time`);
       if (!res.ok) return;
@@ -198,31 +210,40 @@ export const useTimeGroups = () => {
           })),
         };
       });
+      versionsRef.current = (json.versions ?? {}) as Versions;
       const prevServer = serverRef.current;
       serverRef.current = next;
       setServer(next);
-      setGroups((prev) =>
-        prev.map((g) => {
-          const ns = next.find((x) => x.id === g.id)!;
-          const ps = prevServer.find((x) => x.id === g.id)!;
-          return {
-            ...g,
-            name: ns.name,
-            days: g.days.map((d) => {
-              const nd = ns.days.find((x) => x.dayType === d.dayType)!;
-              const pd = ps.days.find((x) => x.dayType === d.dayType)!;
-              const forced = force && force.group === g.id && force.days.includes(d.dayType);
-              return forced || diffDay(d.bells, pd.bells).count === 0 ? nd : d;
-            }),
-          };
-        }),
-      );
+      const merged = groupsRef.current.map((g) => {
+        const ns = next.find((x) => x.id === g.id)!;
+        const ps = prevServer.find((x) => x.id === g.id)!;
+        const clash: DayType[] = [];
+        const days = g.days.map((d) => {
+          const nd = ns.days.find((x) => x.dayType === d.dayType)!;
+          const pd = ps.days.find((x) => x.dayType === d.dayType)!;
+          // 방금 보낸 요일은 보낸 값이 기준 — 보내는 동안 또 고친 것만 남는다
+          const base = (sent?.group === g.id && sent.days.find((x) => x.dayType === d.dayType)) || pd;
+          if (diffDay(d.bells, base.bells).count === 0) return nd;
+          if (diffDay(nd.bells, base.bells).count === 0) return d;
+          const m = mergeDay(base.bells, d.bells, nd.bells);
+          if (m.conflict) clash.push(d.dayType);
+          return { ...d, bells: m.bells };
+        });
+        if (clash.length)
+          toast.error(
+            `${clash.map((d) => DAY_LABEL[d]).join("·")} 시보를 다른 곳에서도 바꿨어요.\n적용하면 이 화면 내용으로 바뀌어요.`,
+          );
+        return { ...g, name: ns.name, days };
+      });
+      groupsRef.current = merged;
+      setGroups(merged);
     } catch (err: unknown) {
       console.error("Failed to load timetable", err);
     }
   }, []);
 
   useEffect(() => {
+    reloadRef.current = () => void fetchTimeTable();
     fetchTimeTable();
     // CUE가 시보를 바꾸면 다시 읽는다
     const onRefresh = () => fetchTimeTable();
@@ -249,6 +270,16 @@ export const useTimeGroups = () => {
     return out;
   }, [groups, server]);
 
+  /** 보내면 PC 로 바뀌는 장비 시보 (요일별 개수) — 이름·시간이 같은 시보가 서버에는 장비, 여기는 PC 인 것 */
+  const toPc = useMemo(() => {
+    const before = server.find((g) => g.id === activeGroup.id)?.days ?? [];
+    return activeGroup.days.flatMap((d) => {
+      const old = (before.find((x) => x.dayType === d.dayType)?.bells ?? []).filter((b) => b.ringBy === "device");
+      const count = d.bells.filter((b) => b.ringBy !== "device" && old.some((o) => o.id === b.id || samePair(o, b))).length;
+      return count ? [{ day: d.dayType, count }] : [];
+    });
+  }, [activeGroup, server]);
+
   /** 보고 있는 그룹을 서버로 보낸다. activate 면 이 그룹이 울리는 그룹이 되고, 아니면 저장만 한다.
    *  평일과 특별(P)은 서버가 따로 받아서, 바뀐 쪽만 보낸다. 적용하기면 마지막 장비 전송 결과를 돌려준다. */
   const sendTimeTable = useCallback(
@@ -264,7 +295,8 @@ export const useTimeGroups = () => {
         if (!activate) return null;
         reqs.push(activeDay === "P");
       }
-      const sent: DayType[] = [];
+      const sent: DaySchedule[] = [];
+      sending.current = true;
       let device: DeviceSyncResult | null = null;
       try {
         for (const isSpecialOnly of reqs) {
@@ -272,20 +304,29 @@ export const useTimeGroups = () => {
           const res = await fetch(`${getApiBase()}/time`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ groupId: g.id, isSpecialOnly, schedule, activate }),
+            body: JSON.stringify({
+              groupId: g.id,
+              isSpecialOnly,
+              schedule,
+              activate,
+              baseVersion: versionsRef.current[g.id]?.[isSpecialOnly ? "special" : "week"],
+            }),
           });
           if (!res.ok) {
             const msg = await errorText(res);
-            toast.error("시보를 보내지 못했어요" + (msg ? `\n${msg.slice(0, 200)}` : ""));
+            if (res.status === 409 && msg) toast.error(msg);
+            else toast.error("시보를 보내지 못했어요" + (msg ? `\n${msg.slice(0, 200)}` : ""));
             break;
           }
-          sent.push(...schedule.map((d) => d.dayType));
+          sent.push(...schedule);
           const j = await res.json().catch(() => null);
           if (j?.device) device = j.device as DeviceSyncResult;
         }
       } catch (err: unknown) {
         console.error(err);
         toast.error("시보를 보내지 못했어요");
+      } finally {
+        sending.current = false;
       }
       if (sent.length) {
         const name = groupLabel(g);
@@ -380,6 +421,7 @@ export const useTimeGroups = () => {
     pasteBells,
     resetBells,
     sendTimeTable,
+    toPc,
     renameGroup,
     loaded,
     liveGroupId: live.groupId,

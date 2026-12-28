@@ -38,7 +38,6 @@ export interface DeviceBellInfo {
 }
 
 export const DEFAULT_DEVICE_GROUP = 7;
-export const DEFAULT_DEVICE_TRACK = "001";
 
 export const deviceGroupName = (groups: DeviceGroup[], no?: number) =>
   groups.find((g) => g.no === no)?.name ?? (no != null ? `그룹 ${no}` : "그룹 없음");

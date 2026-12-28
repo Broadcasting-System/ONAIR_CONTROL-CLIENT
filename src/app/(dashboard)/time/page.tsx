@@ -105,6 +105,7 @@ export default function TimePage() {
     pasteBells,
     resetBells,
     sendTimeTable,
+    toPc,
     renameGroup,
     liveGroupId,
     liveGroup,
@@ -122,6 +123,8 @@ export default function TimePage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [resetOpen, setResetOpen] = useState(false);
   const [liveConfirm, setLiveConfirm] = useState(false);
+  // 장비로 울리던 시보가 PC 로 바뀌는 적용 — 붙여넣기로 모르는 새 바뀌는 일이 있어 먼저 묻는다
+  const [pcConfirm, setPcConfirm] = useState<{ activate: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const isMobile = useIsMobile();
   const now = useMinuteNow();
@@ -241,7 +244,8 @@ export default function TimePage() {
       setBusy(false);
     }
   };
-  const onApply = (activate: boolean) => (activate && !isLive ? setLiveConfirm(true) : void apply(activate));
+  const askLive = (activate: boolean) => (activate && !isLive ? setLiveConfirm(true) : void apply(activate));
+  const onApply = (activate: boolean) => (toPc.length ? setPcConfirm({ activate }) : askLive(activate));
 
   const editorKey = `${activeGroup.id}-${activeDay}-${currentId}`;
   const editor =
@@ -311,7 +315,7 @@ export default function TimePage() {
             />
           }
         >
-          <div className="flex flex-col gap-2.5 md:flex-row md:items-center">
+          <div inert={busy} className={cn("flex flex-col gap-2.5 transition-opacity md:flex-row md:items-center", busy && "opacity-50")}>
             <DaySelector days={DAYS} activeDay={activeDay} today={today} onSelect={selectDay} className="w-full md:w-auto" />
             <div className="flex items-center gap-2 md:ml-auto">
               <SpecialSwitch
@@ -346,7 +350,7 @@ export default function TimePage() {
             </div>
           </div>
 
-          <div className="mt-3 grid min-h-0 flex-1 gap-4 md:mt-3.5 md:grid-cols-[minmax(0,470px)_minmax(0,1fr)]">
+          <div inert={busy} className={cn("mt-3 grid min-h-0 flex-1 gap-4 transition-opacity md:mt-3.5 md:grid-cols-[minmax(0,470px)_minmax(0,1fr)]", busy && "opacity-50")}>
             <BellTimeline
               bells={bells}
               selectedId={currentId}
@@ -413,6 +417,14 @@ export default function TimePage() {
           resetBells();
           setSelectedId(null);
         }}
+      />
+      <TimeConfirm
+        open={!!pcConfirm}
+        title="PC로 바꿀까요?"
+        message={`장비로 울리던 시보 ${toPc.reduce((n, d) => n + d.count, 0)}개가 PC로 바뀌어요.\n${toPc.map((d) => `${DAY_LABEL[d.day]} ${d.count}개`).join(" · ")}`}
+        confirmText="PC로 바꾸기"
+        onClose={() => setPcConfirm(null)}
+        onConfirm={() => pcConfirm && askLive(pcConfirm.activate)}
       />
       <TimeConfirm
         open={liveConfirm}

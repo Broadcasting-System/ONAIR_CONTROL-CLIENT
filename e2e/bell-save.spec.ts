@@ -1,0 +1,113 @@
+import { expect, server, test, TimePage } from "./fixtures";
+
+// 2026-12-28 '저장하거나 붙여넣을 때 다 PC 로 바뀐다' 제보에서 나온 시험
+
+test("적용하는 동안 고친 시보가 사라지지 않는다", async ({ page }) => {
+  await server.device({ delay: 4 });
+  const t = new TimePage(page);
+  await t.open("월");
+  await t.pick("1교시 시작");
+  await t.ring("PC");
+  await t.save();
+  await t.apply().click();
+  await page.getByRole("dialog").getByRole("button", { name: "PC로 바꾸기" }).click();
+
+  // 장비로 보내는 동안은 잠긴다 — 예전에는 그사이 고친 시보가 끝나면서 서버 값으로 되돌아갔다
+  await expect(t.row("2교시 시작").click({ timeout: 1500 })).rejects.toThrow();
+  await expect(t.apply()).toBeEnabled({ timeout: 15_000 });
+  expect((await server.bells(2, "M")).find((b) => b.label === "1교시 시작")?.ringBy).toBe("pc");
+
+  await t.pick("2교시 시작");
+  await t.ring("PC");
+  await t.save();
+  await expect(t.row("2교시 시작")).toContainText("바뀜");
+});
+
+test("오래 열어 둔 화면이 다른 기기에서 바꾼 시보를 되돌리지 않는다", async ({ page }) => {
+  const t = new TimePage(page);
+  await t.open("월");
+  await t.pick("1교시 시작");
+  await t.editor().getByRole("textbox").first().fill("1교시 시작종");
+  await t.save();
+  await server.saveElsewhere(2, (days) => {
+    for (const b of days.find((d) => d.dayType === "F")!.bells) b.deviceTrack = "031";
+  });
+  await t.apply().click();
+  await page.waitForTimeout(4000);
+  expect((await server.bells(2, "F")).map((b) => b.deviceTrack)).toEqual(["031", "031", "031", "031"]);
+});
+
+test("장비 종이 PC 로 바뀌는 적용은 먼저 물어본다", async ({ page }) => {
+  const t = new TimePage(page);
+  await t.open("금");
+  await t.group(1);
+  await t.day("금");
+  await t.more("복사해 두기");
+  await t.group(2);
+  await t.day("금");
+  await t.more("붙여넣기");
+  await t.apply().click();
+  const ask = page.getByRole("dialog");
+  await expect(ask).toContainText("4개");
+  await expect(ask).toContainText("PC");
+  await ask.getByRole("button", { name: "취소" }).click();
+  expect((await server.bells(2, "F")).every((b) => b.ringBy === "device")).toBe(true);
+  await t.apply().click();
+  await ask.getByRole("button", { name: /PC로/ }).click();
+  await expect.poll(async () => (await server.bells(2, "F")).filter((b) => b.ringBy === "device").length).toBe(0);
+});
+
+test("PC 시보를 장비로 바꾸면 음원을 골라야 저장된다", async ({ page }) => {
+  const t = new TimePage(page);
+  await t.open("월");
+  await t.group(1);
+  await t.day("월");
+  await t.pick("1교시 종료");
+  await t.ring("장비");
+  // 예전에는 001 시작종이 미리 골라져 있어서 종료 종도 시작종으로 저장됐다
+  await expect(t.editor().getByLabel("장비 음원")).toHaveText(/^음원 고르기/, { useInnerText: true });
+  await t.save();
+  await expect(page.getByText("음원을 골라 주세요")).toBeVisible();
+  await expect(t.row("1교시 종료")).not.toContainText("바뀜");
+});
+
+test("같은 요일의 다른 시보를 두 곳에서 고치면 둘 다 남는다", async ({ page }) => {
+  const t = new TimePage(page);
+  await t.open("월");
+  await t.pick("1교시 시작");
+  await t.editor().getByRole("textbox").first().fill("1교시 시작종");
+  await t.save();
+  await server.saveElsewhere(2, (days) => {
+    days.find((d) => d.dayType === "M")!.bells.find((b) => b.label === "2교시 종료")!.deviceTrack = "031";
+  });
+  await expect(t.apply()).toBeEnabled();
+  await page.waitForTimeout(5000); // 화면이 다른 기기의 변경을 알아채는 간격(4초)
+  await t.apply().click();
+  await expect.poll(async () => (await server.bells(2, "M")).map((b) => [b.label, b.deviceTrack])).toEqual([
+    ["1교시 시작종", "001"],
+    ["1교시 종료", "002"],
+    ["2교시 시작", "001"],
+    ["2교시 종료", "031"],
+  ]);
+});
+
+test("같은 시보를 두 곳에서 고치면 알려 준다", async ({ page }) => {
+  const t = new TimePage(page);
+  await t.open("월");
+  await t.pick("1교시 시작");
+  await t.editor().getByRole("textbox").first().fill("내가 고친 이름");
+  await t.save();
+  await server.saveElsewhere(2, (days) => {
+    days.find((d) => d.dayType === "M")!.bells[0].label = "남이 고친 이름";
+  });
+  await expect(page.getByText("다른 곳에서도 바꿨어요")).toBeVisible();
+  await expect(t.row("내가 고친 이름")).toContainText("바뀜");
+});
+
+test("장비에 못 보내면 화면이 알려 준다", async ({ page }) => {
+  await server.device({ fail: true });
+  const t = new TimePage(page);
+  await t.open("월");
+  await t.apply().click();
+  await expect(page.getByText("장비에 보내지 못했어요").first()).toBeVisible({ timeout: 20_000 });
+});

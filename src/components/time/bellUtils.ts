@@ -74,6 +74,24 @@ export function diffDay(local: Bell[], server: Bell[]): { changed: Set<string>; 
   return { changed, count };
 }
 
+/** 고치는 사이 다른 기기가 같은 요일을 바꿨을 때 시보 하나씩 합친다.
+ *  여기서 안 건드린 시보는 서버 값으로, 건드린 시보는 여기 값으로. 같은 시보를 둘 다 바꿨으면 여기 값을 두고 conflict. */
+export function mergeDay(base: Bell[], local: Bell[], server: Bell[]): { bells: Bell[]; conflict: boolean } {
+  const byId = (list: Bell[]) => new Map(list.map((b) => [b.id, b]));
+  const [b0, l0, s0] = [byId(base), byId(local), byId(server)];
+  const same = (a?: Bell, b?: Bell) => (!a || !b ? a === b : norm(a) === norm(b));
+  let conflict = false;
+  const bells: Bell[] = [];
+  for (const id of new Set([...l0.keys(), ...s0.keys(), ...b0.keys()])) {
+    const [b, l, s] = [b0.get(id), l0.get(id), s0.get(id)];
+    const mine = !same(b, l);
+    if (mine && !same(b, s) && !same(l, s)) conflict = true;
+    const pick = mine ? l : s;
+    if (pick) bells.push(pick);
+  }
+  return { bells, conflict };
+}
+
 // ---------------------------------------------------------------- 장소 묶음
 
 export interface SpeakerSection {

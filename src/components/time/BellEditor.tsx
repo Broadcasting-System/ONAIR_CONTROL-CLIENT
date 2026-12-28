@@ -13,7 +13,7 @@ import { DAY_LABEL, WEEKDAYS } from "@/constants/days";
 import { audioKey, type SpeakerSection } from "./bellUtils";
 import SpeakerPicker from "./SpeakerPicker";
 import DeviceGroupPicker from "./DeviceGroupPicker";
-import { DEFAULT_DEVICE_GROUP, DEFAULT_DEVICE_TRACK, hasPcBackup } from "@/constants/deviceBell";
+import { DEFAULT_DEVICE_GROUP, hasPcBackup } from "@/constants/deviceBell";
 import { useDeviceBell } from "@/hooks/useDeviceBell";
 
 type RingBy = "pc" | "device";
@@ -50,7 +50,7 @@ export default function BellEditor({ bell, sections, testSpeaker, audioFiles, in
   const [days, setDays] = useState<DayType[]>(initialDays ?? []);
   const [ringBy, setRingBy] = useState<RingBy>(bell?.ringBy ?? "pc");
   const [deviceGroup, setDeviceGroup] = useState<number | undefined>(bell?.deviceGroup ?? DEFAULT_DEVICE_GROUP);
-  const [deviceTrack, setDeviceTrack] = useState<string>(bell?.deviceTrack ?? DEFAULT_DEVICE_TRACK);
+  const [deviceTrack, setDeviceTrack] = useState<string>(bell?.deviceTrack ?? "");
   const isDevice = ringBy === "device";
   const { info: device } = useDeviceBell();
   const [previewing, setPreviewing] = useState<"idle" | "loading" | "playing">("idle");
