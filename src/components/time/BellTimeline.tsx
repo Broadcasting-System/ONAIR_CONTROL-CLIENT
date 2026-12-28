@@ -5,6 +5,7 @@ import { MonitorOff, Plus, Router } from "lucide-react";
 import { Bell } from "@/types/time";
 import { cn } from "@/lib/utils";
 import NeonButton from "@/components/common/NeonButton";
+import { SERVER_DOWN } from "@/lib/serverDown";
 import EmptyState from "@/components/common/EmptyState";
 import { sortBells, summarizeSpeakers, type SpeakerSection } from "./bellUtils";
 import { deviceGroupName, hasPcBackup } from "@/constants/deviceBell";
@@ -21,6 +22,8 @@ interface BellTimelineProps {
   /** 이 값이 바뀌면 지금 시각 쪽으로 굴린다 (그룹·요일) */
   scrollKey: string;
   adding: boolean;
+  /** 서버에 닿지 않아 시간표를 못 불러옴 */
+  down?: boolean;
   onSelect: (id: string) => void;
   onAdd: () => void;
   className?: string;
@@ -45,6 +48,7 @@ export default function BellTimeline({
   nowHM,
   scrollKey,
   adding,
+  down,
   onSelect,
   onAdd,
   className,
@@ -67,7 +71,7 @@ export default function BellTimeline({
     <div className={cn("relative flex min-h-0 flex-col rounded-[20px] border border-white/[0.08] bg-[rgba(8,8,10,0.55)]", className)}>
       <div ref={scrollRef} className="relative min-h-0 flex-1 overflow-y-auto pb-[64px] pr-2 pt-2.5 [scrollbar-width:thin]">
         {rows.length === 0 ? (
-          <EmptyState>이 요일은 시보가 없어요</EmptyState>
+          <EmptyState>{down ? SERVER_DOWN : "이 요일은 시보가 없어요"}</EmptyState>
         ) : (
           <div data-tour="time.bells" className="relative">
             <span className="pointer-events-none absolute bottom-[22px] left-[78px] top-[22px] w-[2px] bg-white/[0.08] md:left-[88px]" />

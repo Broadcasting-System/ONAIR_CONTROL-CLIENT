@@ -9,7 +9,7 @@ export default function RecruitPage() {
   const me = useMyApplication(!!cur.data?.recruit);
   if (cur.isLoading) return <main className="h-[100dvh] bg-black" />;
   const r = cur.data?.recruit;
-  if (!r || r.phase === "draft") return <NoRecruit email={cur.data?.email} />;
+  if (!r || r.phase === "draft") return <NoRecruit email={cur.data?.email} down={!cur.data} />;
   const applied = me.data?.application?.status === "active" && me.data.recruit?.id === r.id;
   return (
     <RecruitLanding

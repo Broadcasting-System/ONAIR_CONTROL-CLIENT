@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronLeft, RotateCcw, Save } from "lucide-react";
 import EmptyState from "@/components/common/EmptyState";
+import { SERVER_DOWN } from "@/lib/serverDown";
 import SectionHeader from "@/components/common/SectionHeader";
 import { toast } from "@/components/common/Toast";
 import { HallSwitcher, Notice, StatusChip } from "@/components/hall/HallControls";
@@ -46,7 +47,7 @@ function kindLabel(s?: LightingState): string {
 export default function LightingSetupPage() {
   const qc = useQueryClient();
   const router = useRouter();
-  const { halls, isLoading: hallsLoading } = useHalls();
+  const { halls, isLoading: hallsLoading, isError: hallsDown } = useHalls();
   const [hallId, setHallId] = usePersistentState<string | null>("onair.lighting.hall", null);
   const current = halls.find((h) => h.id === hallId) ?? halls.find((h) => h.id === DEFAULT_HALL) ?? halls[0];
   const { state, error } = useLighting(current?.id ?? null);
@@ -165,7 +166,7 @@ export default function LightingSetupPage() {
     return (
       <div className="flex flex-col gap-5">
         <SectionHeader>조명 세팅</SectionHeader>
-        <EmptyState>공간이 없어요</EmptyState>
+        <EmptyState>{hallsDown ? SERVER_DOWN : "공간이 없어요"}</EmptyState>
       </div>
     );
   }

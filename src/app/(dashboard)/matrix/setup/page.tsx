@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import EmptyState from "@/components/common/EmptyState";
+import { SERVER_DOWN } from "@/lib/serverDown";
 import SectionHeader from "@/components/common/SectionHeader";
 import { toast } from "@/components/common/Toast";
 import { HallSwitcher, Notice, StatusChip } from "@/components/hall/HallControls";
@@ -17,7 +18,7 @@ import { DRIVER_LABEL } from "@/types/hall";
 
 /** 영상 매트릭스 현장 세팅 — USB-RS232 를 꽂은 뒤 이 화면만으로 노트북·COM 포트·명령 문법을 맞추고 바로 시험한다 */
 export default function MatrixSetupPage() {
-  const { halls: allHalls, isLoading: hallsLoading } = useHalls();
+  const { halls: allHalls, isLoading: hallsLoading, isError: hallsDown } = useHalls();
   const halls = allHalls.filter((h) => h.hasVideoMatrix);
   const [hallId, setHallId] = usePersistentState<string | null>("onair.matrix.hall", null);
   const current = halls.find((h) => h.id === hallId) ?? halls[0];
@@ -50,7 +51,7 @@ export default function MatrixSetupPage() {
     return (
       <div className="flex flex-col gap-5">
         <SectionHeader>매트릭스 현장 세팅</SectionHeader>
-        <EmptyState>영상 매트릭스가 없어요</EmptyState>
+        <EmptyState>{hallsDown ? SERVER_DOWN : "영상 매트릭스가 없어요"}</EmptyState>
       </div>
     );
   }

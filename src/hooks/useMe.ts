@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { getApiBase } from "@/lib/apiBase";
+import { retryWhileDown } from "@/lib/serverDown";
 import type { MeInfo, Role } from "@/types/member";
 
 export type { Role } from "@/types/member";
@@ -62,11 +63,12 @@ async function fetchMe(): Promise<Me> {
 
 /** 현재 기기(요청자)의 신원·역할. 서버가 Cloudflare 토큰·클라이언트 ID·Tailscale IP 로 판단한다. */
 export function useMe() {
-  const { data: me, isLoading, refetch } = useQuery({
+  const { data: me, isLoading, isError, refetch } = useQuery({
     queryKey: ["me"],
     queryFn: fetchMe,
     staleTime: 30_000,
     retry: 1,
+    refetchInterval: retryWhileDown(),
   });
 
   const role: Role = normalize(me?.role);
@@ -76,6 +78,8 @@ export function useMe() {
     me: me ?? null,
     role,
     loading: isLoading,
+    /** 서버에 닿지 않아 누구인지 모른다 — '권한이 없어요'라고 하지 않게 */
+    down: isError && !me,
     refetch,
     can,
     /** 부장 이상 — 현장 세팅·부원 관리 */

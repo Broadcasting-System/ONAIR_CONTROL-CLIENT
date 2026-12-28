@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronLeft, RotateCcw, Save } from "lucide-react";
 import EmptyState from "@/components/common/EmptyState";
+import { SERVER_DOWN } from "@/lib/serverDown";
 import SectionHeader from "@/components/common/SectionHeader";
 import { toast } from "@/components/common/Toast";
 import { HallSwitcher, Notice, StatusChip } from "@/components/hall/HallControls";
@@ -27,7 +28,7 @@ type StepKey = "connection" | "channels" | "scenes" | "mode";
 /** 믹서 현장 세팅 — 콘솔을 꽂은 뒤 이 화면만으로 연결·채널·씬·조작 범위를 맞추고 바로 시험한다 */
 export default function MixerSetupPage() {
   const qc = useQueryClient();
-  const { halls: allHalls, isLoading: hallsLoading } = useHalls();
+  const { halls: allHalls, isLoading: hallsLoading, isError: hallsDown } = useHalls();
   const halls = allHalls.filter((h) => h.hasMixer);
   const [hallId, setHallId] = usePersistentState<string | null>("onair.mixer.hall", null);
   const current = halls.find((h) => h.id === hallId) ?? halls[0];
@@ -107,7 +108,7 @@ export default function MixerSetupPage() {
     return (
       <div className="flex flex-col gap-5">
         <SectionHeader>믹서 현장 세팅</SectionHeader>
-        <EmptyState>오디오 믹서가 없어요</EmptyState>
+        <EmptyState>{hallsDown ? SERVER_DOWN : "오디오 믹서가 없어요"}</EmptyState>
       </div>
     );
   }

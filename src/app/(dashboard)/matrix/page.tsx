@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import SectionHeader from "@/components/common/SectionHeader";
 import ConfirmModal from "@/components/common/ConfirmModal";
 import EmptyState from "@/components/common/EmptyState";
+import { SERVER_DOWN } from "@/lib/serverDown";
 import MinSizeGuard from "@/components/common/MinSizeGuard";
 import NeonButton from "@/components/common/NeonButton";
 import { ConfigButton, MatrixLabelsModal } from "@/components/hall/HallConfigModal";
@@ -17,7 +18,7 @@ import { cn } from "@/lib/utils";
 import { DRIVER_LABEL, type MatrixPort } from "@/types/hall";
 
 export default function VideoMatrixPage() {
-  const { halls: allHalls, isLoading: hallsLoading } = useHalls();
+  const { halls: allHalls, isLoading: hallsLoading, isError: hallsDown } = useHalls();
   const halls = allHalls.filter((h) => h.hasVideoMatrix);
   const [hallId, setHallId] = usePersistentState<string | null>("onair.matrix.hall", null);
   const [locked, setLocked] = usePersistentState("onair.matrix.locked", false);
@@ -43,7 +44,7 @@ export default function VideoMatrixPage() {
     return (
       <div className="flex flex-col gap-5">
         <SectionHeader>영상 매트릭스</SectionHeader>
-        <EmptyState>영상 매트릭스가 없어요</EmptyState>
+        <EmptyState>{hallsDown ? SERVER_DOWN : "영상 매트릭스가 없어요"}</EmptyState>
       </div>
     );
   }

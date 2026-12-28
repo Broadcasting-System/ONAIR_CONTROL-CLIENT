@@ -133,15 +133,14 @@ export function useSpeakers() {
     }
   };
 
-  // 긴급정지용 — 토글이 아니라 강제 OFF
+  // 긴급정지용 — 토글이 아니라 강제 OFF. 못 껐으면 던진다 (꺼진 줄 알고 지나가지 않게 부른 쪽이 꼭 알린다)
   const allOff = useCallback(async () => {
-    setZones(zones.map((z) => ({ ...z, status: "off" })));
     try {
       await callControl(["전체"], "off");
-    } catch {
-      /* ignore */
+    } finally {
+      await loadStatus(true);
     }
-  }, [zones, setZones]);
+  }, [loadStatus]);
 
   return {
     zones,

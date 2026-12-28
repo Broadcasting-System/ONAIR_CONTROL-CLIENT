@@ -96,6 +96,9 @@ export default function BellEditor({ bell, sections, testSpeaker, audioFiles, in
     if (initialDays && !bell && days.length === 0) return toast.error("울리는 요일을 골라 주세요");
     if (isDevice && !deviceGroup) return toast.error("장소를 골라 주세요");
     if (isDevice && !deviceTrack) return toast.error("음원을 골라 주세요");
+    // 음악이나 장소가 비면 그 시간에 아무 소리도 안 난다 ('없음'을 직접 고른 건 그대로 둔다)
+    if (!isDevice && !audioFile) return toast.error("음악을 골라 주세요");
+    if (!isDevice && audioFile !== "none" && speakers.length === 0) return toast.error("장소를 골라 주세요");
     onSave(
       isDevice
         ? {

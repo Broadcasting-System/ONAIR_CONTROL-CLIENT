@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import EmptyState from "@/components/common/EmptyState";
+import { SERVER_DOWN } from "@/lib/serverDown";
 import NeonButton from "@/components/common/NeonButton";
 import PageTabs from "@/components/common/PageTabs";
 import SectionHeader from "@/components/common/SectionHeader";
@@ -21,7 +22,7 @@ const TABS = ["control", "music"] as const;
 
 export default function LightingPage() {
   const router = useRouter();
-  const { halls: allHalls, isLoading: hallsLoading } = useHalls();
+  const { halls: allHalls, isLoading: hallsLoading, isError: hallsDown } = useHalls();
   const halls = allHalls.filter((h) => h.hasLighting);
   const [hallId, setHallId] = usePersistentState<string | null>("onair.lighting.hall", null);
   // 믹서처럼 열 때마다 잠긴 상태로 시작한다 — 들어오자마자 조명이 바뀌는 일이 없게
@@ -45,8 +46,8 @@ export default function LightingPage() {
       <div className="flex flex-col gap-5">
         <SectionHeader>조명</SectionHeader>
         <div className="flex flex-col items-center gap-2">
-          <EmptyState className="pb-2">조명 공간이 없어요</EmptyState>
-          {isAdmin && (
+          <EmptyState className="pb-2">{hallsDown ? SERVER_DOWN : "조명 공간이 없어요"}</EmptyState>
+          {isAdmin && !hallsDown && (
             <NeonButton tone="white" onClick={() => router.push("/lighting/setup")}>
               조명 세팅 열기
             </NeonButton>

@@ -47,6 +47,8 @@ import {
 import { useChannelStore } from "@/stores/channelStore";
 import { useDisplay } from "@/hooks/useDisplay";
 import { useDisplaySync, type Playback } from "@/hooks/useDisplaySync";
+import { failure, HttpError } from "@/lib/http";
+import { SERVER_DOWN } from "@/lib/serverDown";
 import { useFiles } from "@/hooks/useFiles";
 import { useHealth } from "@/hooks/useHealth";
 import { useMe } from "@/hooks/useMe";
@@ -134,7 +136,7 @@ export default function MediaPanel({ lead, fromSwitcher }: { lead: ReactNode; fr
   const setChannel = useChannelStore((s) => s.setChannel);
   const { canOperate } = useMe();
   const disabled = !canOperate;
-  const { files, fetchFiles, isLoading } = useFiles();
+  const { files, down: filesDown, fetchFiles, isLoading } = useFiles();
   const { showMedia, showTimer, showYouTube, isSending } = useDisplay();
   const { content } = useDisplaySync(channel);
   const player = usePlayer(channel);
@@ -292,9 +294,10 @@ export default function MediaPanel({ lead, fromSwitcher }: { lead: ReactNode; fr
   const clearDisplay = async () => {
     try {
       const qs = channel > 1 ? `?channel=${channel}` : "";
-      await fetch(`${getApiBase()}/display/clear${qs}`, { method: "POST" });
-    } catch {
-      /* ignore */
+      const res = await fetch(`${getApiBase()}/display/clear${qs}`, { method: "POST" });
+      if (!res.ok) throw await failure(res);
+    } catch (e) {
+      toast.error(`송출을 끄지 못했어요${e instanceof HttpError ? `\n${e.message}` : ""}`);
     }
   };
 
@@ -531,7 +534,7 @@ export default function MediaPanel({ lead, fromSwitcher }: { lead: ReactNode; fr
             );
           })}
           {list.length === 0 && (
-            <p className="col-span-2 py-10 text-center font-pretendard text-[13.5px] text-white/35">{isLoading ? "불러오는 중" : "파일이 없어요"}</p>
+            <p className="col-span-2 py-10 text-center font-pretendard text-[13.5px] text-white/35">{filesDown ? SERVER_DOWN : isLoading ? "불러오는 중" : "파일이 없어요"}</p>
           )}
         </div>
       </>

@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { getApiBase } from "@/lib/apiBase";
+import { retryWhileDown } from "@/lib/serverDown";
+import { request } from "@/lib/http";
 import { useMe } from "@/hooks/useMe";
 import { useHalls, useHallsStatus } from "@/hooks/useHalls";
 import { useAvState } from "@/hooks/useAv";
@@ -13,6 +14,7 @@ import { GlassCard, KV, Dot, MobileHeader, SectionLabel, fmtElapsed } from "@/co
 import { useMobileOnly } from "@/components/mobile/useMobileOnly";
 import ConfirmModal from "@/components/common/ConfirmModal";
 import { ROLE_DOT } from "@/components/devices/roleStyle";
+import { toast } from "@/components/common/Toast";
 import { cn } from "@/lib/utils";
 import { channelName } from "@/constants/channels";
 
@@ -24,23 +26,22 @@ const DAY = ["", "M", "T", "W", "TH", "F", "", ""]; // getDay(): 0=일
 function useBellSummary() {
   return useQuery({
     queryKey: ["mobile", "bells"],
-    refetchInterval: 30_000,
+    refetchInterval: retryWhileDown(30_000),
     queryFn: async () => {
-      const base = getApiBase();
       const [active, table] = await Promise.all([
-        fetch(`${base}/time/active`).then((r) => r.json()),
-        fetch(`${base}/time`).then((r) => r.json()),
+        request<{ activeGroupId?: string | null; special?: boolean; name?: string | null }>("/time/active"),
+        request<{ data: TimeTable }>("/time"),
       ]);
       const live: string | null = active.activeGroupId ?? null;
       const special = !!active.special;
-      const g = live ? (table.data as TimeTable)[live] : undefined;
+      const g = live ? table.data[live] : undefined;
       const now = new Date();
       const day = special ? "P" : DAY[now.getDay() === 0 ? 7 : now.getDay()];
       const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
       const bells = (g?.schedules?.find((s) => s.dayType === day)?.bells ?? [])
         .filter((b) => b.time > hhmm)
         .sort((a, b) => a.time.localeCompare(b.time));
-      return { live, special, next: bells[0] ?? null };
+      return { live, name: active.name?.trim() || `GROUP ${live}`, special, next: bells[0] ?? null };
     },
   });
 }
@@ -76,8 +77,8 @@ export default function MobileHomePage() {
       />
 
       <GlassCard href="/time" className="flex items-center justify-between" tour="home.bells">
-        <KV k="시보" v={b?.live ? `GROUP ${b.live} 송출 중${b.special ? " · 특별" : ""}` : "송출 중인 그룹 없음"} />
-        <KV k="다음" v={b?.next ? `${b.next.time} ${b.next.label}` : "오늘 없음"} align="right" />
+        <KV k="시보" v={b?.live ? `${b.name} 송출 중${b.special ? " · 특별" : ""}` : b ? "송출 중인 그룹 없음" : bells.isError ? "확인 안 됨" : "확인 중"} />
+        <KV k="다음" v={b?.next ? `${b.next.time} ${b.next.label}` : b ? "오늘 없음" : "-"} align="right" />
       </GlassCard>
 
       <div className="mt-2.5 grid grid-cols-2 gap-2.5" data-tour="home.halls">
@@ -104,7 +105,11 @@ export default function MobileHomePage() {
           v={
             showing.data?.length
               ? showing.data.map((s) => `${channelName(s.ch)} ${showLabel(s.type)}`).join(" · ")
-              : "모든 채널 대기"
+              : showing.failed
+                ? "확인 안 됨"
+                : showing.isLoading
+                  ? "확인 중"
+                  : "모든 채널 대기"
           }
         />
       </GlassCard>
@@ -128,8 +133,12 @@ export default function MobileHomePage() {
         isOpen={confirmOff}
         onClose={() => setConfirmOff(false)}
         onConfirm={async () => {
-          await allOff();
-          setConfirmOff(false);
+          try {
+            await allOff();
+          } catch (e) {
+            toast.error(`스피커를 끄지 못했어요\n${(e as Error).message}`);
+            throw e; // 창을 열어 둬서 바로 다시 누를 수 있게
+          }
         }}
         title="스피커 모두 끄기"
         message="켜져 있는 교실 스피커를 모두 꺼요"
