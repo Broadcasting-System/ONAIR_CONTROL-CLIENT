@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { FileType, UploadedFile } from "@/types/file";
 import { getApiBase } from "@/lib/apiBase";
 import { withMediaUrls } from "@/lib/backend";
@@ -13,6 +13,9 @@ export const useFiles = () => {
   });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // 한 번도 못 불러옴 — '파일이 없어요'와 다르다
+  const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   const fetchFiles = useCallback(async () => {
     setIsLoading(true);
@@ -34,12 +37,21 @@ export const useFiles = () => {
         if (grouped[file.type]) grouped[file.type].push(file);
       });
       setFiles(grouped);
+      setLoaded(true);
+      setFailed(false);
     } catch (err: unknown) {
+      setFailed(true);
       setError((err as Error).message ?? "알 수 없는 오류가 발생했습니다.");
     } finally {
       setIsLoading(false);
     }
   }, []);
+
+  useEffect(() => {
+    if (!failed) return;
+    const id = setInterval(fetchFiles, 5000);
+    return () => clearInterval(id);
+  }, [failed, fetchFiles]);
 
   const deleteFile = async (fileId: string, type: FileType) => {
     try {
@@ -78,5 +90,5 @@ export const useFiles = () => {
     }
   };
 
-  return { files, isLoading, error, fetchFiles, deleteFile, renameFile, refetch: fetchFiles };
+  return { files, down: failed && !loaded, isLoading, error, fetchFiles, deleteFile, renameFile, refetch: fetchFiles };
 };

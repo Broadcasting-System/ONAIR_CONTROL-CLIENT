@@ -55,6 +55,7 @@ export const useTimeGroups = () => {
   }, [groups]);
   // 서버 시간표를 한 번이라도 받기 전에는 보내지 않는다 (빈 시간표로 덮어쓰지 않게)
   const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
   // 서버에서 마지막으로 받은 시간표 — 안 보낸 변경을 세고, 재조회가 편집 중인 요일을 덮지 않게 비교한다
   const [server, setServer] = useState<Group[]>(INITIAL_GROUPS);
   const serverRef = useRef<Group[]>(INITIAL_GROUPS);
@@ -194,10 +195,11 @@ export const useTimeGroups = () => {
   const fetchTimeTable = useCallback(async (sent?: { group: number; days: DaySchedule[] }) => {
     try {
       const res = await fetch(`${getApiBase()}/time`);
-      if (!res.ok) return;
+      if (!res.ok) return setFailed(true);
       const json = await res.json();
-      if (!json.success || !json.data) return;
+      if (!json.success || !json.data) return setFailed(true);
       setLoaded(true);
+      setFailed(false);
       const data = json.data as Record<string, { name?: string; schedules?: DaySchedule[] }>;
       const next: Group[] = INITIAL_GROUPS.map((g) => {
         const gd = data[g.id];
@@ -239,6 +241,7 @@ export const useTimeGroups = () => {
       setGroups(merged);
     } catch (err: unknown) {
       console.error("Failed to load timetable", err);
+      setFailed(true);
     }
   }, []);
 
@@ -250,6 +253,14 @@ export const useTimeGroups = () => {
     window.addEventListener("onair:refresh", onRefresh);
     return () => window.removeEventListener("onair:refresh", onRefresh);
   }, [fetchTimeTable]);
+
+  // 처음부터 못 불러왔으면 될 때까지 다시
+  const down = failed && !loaded;
+  useEffect(() => {
+    if (!down) return;
+    const id = setInterval(() => void fetchTimeTable(), 5000);
+    return () => clearInterval(id);
+  }, [down, fetchTimeTable]);
 
   /** 그룹마다 안 보낸 변경 */
   const diffs = useMemo(() => {
@@ -369,9 +380,12 @@ export const useTimeGroups = () => {
   );
 
   /** 송출 중인 그룹의 특별(P) 모드를 켜고 끈다. 송출 그룹은 그대로. ON이면 그 그룹 P 시보가 매일 울린다. */
+  // 바뀌는 동안(장비 답까지 몇 초) 잠근다 — 그사이 또 누르면 같은 요청이 두 번 가고 끈 줄 알지만 켜져 있었다
+  const [switching, setSwitching] = useState(false);
   const setSpecialMode = useCallback(
     async (active: boolean) => {
       if (live.groupId == null) return;
+      setSwitching(true);
       try {
         const res = await fetch(`${getApiBase()}/time/special`, {
           method: "POST",
@@ -396,7 +410,8 @@ export const useTimeGroups = () => {
         console.error(err);
         toast.error("특별 시간표를 바꾸지 못했어요");
       } finally {
-        fetchLive();
+        await fetchLive();
+        setSwitching(false);
       }
     },
     [live.groupId, fetchLive, qc],
@@ -424,10 +439,12 @@ export const useTimeGroups = () => {
     toPc,
     renameGroup,
     loaded,
+    down,
     liveGroupId: live.groupId,
     liveGroup,
     liveName: live.groupId != null ? live.name || (liveGroup ? groupLabel(liveGroup) : `GROUP ${live.groupId}`) : null,
     isSpecialActive: live.special,
     setSpecialMode,
+    switching,
   };
 };

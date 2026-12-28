@@ -27,8 +27,9 @@ import Select from "@/components/common/Select";
 import InputModal from "@/components/common/InputModal";
 import ConfirmModal from "@/components/common/ConfirmModal";
 import { toast } from "@/components/common/Toast";
+import { SERVER_DOWN } from "@/lib/serverDown";
 import { useFiles } from "@/hooks/useFiles";
-import { useFileUpload } from "@/hooks/useFileUpload";
+import { UploadError, useFileUpload } from "@/hooks/useFileUpload";
 import { useDisplay } from "@/hooks/useDisplay";
 import { useMe } from "@/hooks/useMe";
 import { useChannelStore, MAX_CHANNELS } from "@/stores/channelStore";
@@ -518,7 +519,7 @@ function Detail({
 // ---------------------------------------------------------------- 화면
 
 export default function FileLibrary() {
-  const { files, fetchFiles, deleteFile, renameFile } = useFiles();
+  const { files, down, fetchFiles, deleteFile, renameFile } = useFiles();
   const { upload, isUploading, progress } = useFileUpload();
   const { canOperate, isAdmin } = useMe();
   const usage = useUsage();
@@ -562,16 +563,18 @@ export default function FileLibrary() {
       else groups.set(t, [...(groups.get(t) ?? []), f]);
     }
     if (bad.length) toast.error(`올릴 수 없는 형식이에요: ${bad.slice(0, 3).join(", ")}`);
+    let done = 0;
     for (const [t, fs] of groups) {
       try {
-        await upload(fs, t);
+        done += (await upload(fs, t)).length;
       } catch (e) {
+        done += e instanceof UploadError ? e.done : 0;
         toast.error((e as Error).message);
       }
     }
-    if (groups.size) {
+    if (done) {
       await fetchFiles();
-      toast.success(`${arr.length - bad.length}개 올렸어요`);
+      toast.success(`${done}개 올렸어요`);
     }
   };
 
@@ -632,8 +635,8 @@ export default function FileLibrary() {
             </button>
           ))}
         </div>
-        <div className="ml-auto flex w-full items-center gap-2 md:w-auto">
-          <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-[11px] border border-white/10 bg-[#0c0d0f] px-3 md:h-9 md:w-[220px] md:flex-none" data-tour="files.search">
+        <div className="ml-auto flex w-full items-center gap-2 max-md:flex-wrap md:w-auto">
+          <label className="flex h-10 min-w-0 flex-1 items-center max-md:basis-full gap-2 rounded-[11px] border border-white/10 bg-[#0c0d0f] px-3 md:h-9 md:w-[220px] md:flex-none" data-tour="files.search">
             <Search size={15} className="shrink-0 text-white/40" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="이름으로 찾기" className="min-w-0 flex-1 bg-transparent font-pretendard text-[14px] text-white outline-none placeholder:text-white/35" />
           </label>
@@ -652,7 +655,7 @@ export default function FileLibrary() {
             onClick={() => inputRef.current?.click()}
             data-tour="files.upload"
             icon={<Upload />}
-            className="shrink-0"
+            className="shrink-0 max-md:flex-1"
           >
             {isUploading ? `올리는 중 ${Math.round(progress)}%` : "올리기"}
           </NeonButton>
@@ -673,7 +676,7 @@ export default function FileLibrary() {
       <div className="grid min-h-0 flex-1 gap-5 md:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-h-0 overflow-auto pb-6 [scrollbar-width:thin]">
           {shown.length === 0 ? (
-            <EmptyState className="py-20">{all.length ? "찾는 파일이 없어요" : "파일이 없어요"}</EmptyState>
+            <EmptyState className="py-20">{down ? SERVER_DOWN : all.length ? "찾는 파일이 없어요" : "파일이 없어요"}</EmptyState>
           ) : (
             <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3">
               {shown.map((f) => (

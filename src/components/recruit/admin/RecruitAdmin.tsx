@@ -13,6 +13,7 @@ import InterviewTab from "@/components/recruit/admin/InterviewTab";
 import NoticeTab from "@/components/recruit/admin/NoticeTab";
 import { EmptyCenter } from "@/components/recruit/ui";
 import { recruitKeys, useRecruitCurrent } from "@/hooks/useRecruit";
+import { SERVER_DOWN } from "@/lib/serverDown";
 import { useMe } from "@/hooks/useMe";
 import { useTabParam } from "@/hooks/useTabParam";
 import { HttpError, retryUnlessClientError } from "@/lib/http";
@@ -29,7 +30,7 @@ type Tab = (typeof TAB_KEYS)[number];
 
 export default function RecruitAdmin() {
   const qc = useQueryClient();
-  const { isAdmin, canOperate, loading } = useMe();
+  const { isAdmin, canOperate, loading, down } = useMe();
   const [tab, setTab] = useTabParam<Tab>(TAB_KEYS, "applicants");
   const [rid, setRid] = useState<string | null>(null);
   const [focus, setFocus] = useState<string | null>(null);
@@ -121,7 +122,7 @@ export default function RecruitAdmin() {
   if (!canOperate) {
     return (
       <Shell>
-        <EmptyCenter line="방송부원만 볼 수 있어요" />
+        <EmptyCenter line={down ? SERVER_DOWN : "방송부원만 볼 수 있어요"} />
       </Shell>
     );
   }

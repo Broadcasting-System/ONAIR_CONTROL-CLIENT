@@ -11,6 +11,7 @@ import { useHealth } from "@/hooks/useHealth";
 import { useSpeakers } from "@/hooks/useSpeakers";
 import { useTts } from "@/hooks/useTts";
 import { MAX_CHANNELS } from "@/stores/channelStore";
+import { channelName } from "@/constants/channels";
 import { clearBanner } from "@/lib/bannerApi";
 
 export default function RemotePage() {
@@ -22,22 +23,28 @@ export default function RemotePage() {
 
   const clearChannel = useCallback(async (ch: number) => {
     const qs = ch > 1 ? `?channel=${ch}` : "";
-    try {
-      await fetch(`${getApiBase()}/display/clear${qs}`, { method: "POST" });
-    } catch {
-      /* ignore */
-    }
+    const res = await fetch(`${getApiBase()}/display/clear${qs}`, { method: "POST" }).catch(() => null);
+    return !!res?.ok;
   }, []);
+
+  const clearOne = async (ch: number) => {
+    if (!(await clearChannel(ch))) toast.error(`${channelName(ch)} 화면을 끄지 못했어요`);
+  };
 
   const emergencyStop = useCallback(async () => {
     setStopping(true);
     try {
-      await Promise.all(
-        Array.from({ length: MAX_CHANNELS }, (_, i) => i + 1).map((ch) => clearChannel(ch)),
-      );
-      await clearBanner().catch(() => {});
-      await allOff();
-      toast.success("전체 송출·스피커를 정지했습니다.");
+      // 하나가 안 돼도 나머지는 끄고, 안 된 것만 알린다
+      const channels = Array.from({ length: MAX_CHANNELS }, (_, i) => i + 1);
+      const [speakers, banner, ...screens] = await Promise.all([
+        allOff().then(() => "", (e: Error) => e.message),
+        clearBanner().then(() => true, () => false),
+        ...channels.map(clearChannel),
+      ]);
+      const left = [...channels.filter((_, i) => !screens[i]).map(channelName), ...(banner ? [] : ["현수막"])];
+      if (speakers) toast.error(`스피커를 끄지 못했어요\n${speakers}`);
+      if (left.length) toast.error(`${left.join(" · ")} 화면을 끄지 못했어요`);
+      if (!speakers && !left.length) toast.success("전체 송출·스피커를 정지했습니다.");
     } finally {
       setStopping(false);
     }
@@ -59,7 +66,7 @@ export default function RemotePage() {
           <div className="flex items-center gap-1.5">
             {health.matrix.connected ? null : (
               <span className="rounded-md border border-amber-500/40 bg-amber-500/15 px-2 py-1 text-[10px] text-amber-200">
-                ⚠️ 매트릭스
+                스피커 장비 연결 안 됨
               </span>
             )}
           </div>
@@ -85,7 +92,7 @@ export default function RemotePage() {
           return (
             <button
               key={ch}
-              onClick={() => clearChannel(ch)}
+              onClick={() => clearOne(ch)}
               disabled={!canOperate}
               className="relative flex h-16 flex-col items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] font-orbitron text-lg active:bg-white/10 disabled:opacity-40"
             >

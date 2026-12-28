@@ -13,6 +13,7 @@ import { ChevronDown, Minus, Plus } from "lucide-react";
 import NeonButton from "@/components/common/NeonButton";
 import { Horizon, Warp } from "@/components/recruit/public/Stage";
 import { useNow } from "@/components/recruit/ui";
+import { SERVER_DOWN } from "@/lib/serverDown";
 import { countdown, dotMd, md, mdhm } from "@/lib/recruitFormat";
 import { cn } from "@/lib/utils";
 import type { RecruitPublic } from "@/types/recruit";
@@ -567,7 +568,7 @@ export default function RecruitLanding({
 }
 
 /** 모집이 없을 때 — 워프만 */
-export function NoRecruit({ email }: { email?: string | null }) {
+export function NoRecruit({ email, down }: { email?: string | null; down?: boolean }) {
   return (
     <div className="relative h-[100dvh] w-full overflow-clip break-keep bg-black font-pretendard text-white">
       <div className="absolute inset-x-0 top-0 z-[5] flex h-[72px] items-center justify-between px-5 md:px-14">
@@ -577,7 +578,7 @@ export function NoRecruit({ email }: { email?: string | null }) {
       <Warp core className="opacity-60" />
       <div className="absolute inset-x-0 top-1/2 mt-16 flex flex-col items-center gap-3 text-center">
         <h1 className="m-0 font-mbc text-[36px] font-normal md:text-[56px]">
-          지금은 모집하지 않아요
+          {down ? SERVER_DOWN : "지금은 모집하지 않아요"}
         </h1>
       </div>
     </div>

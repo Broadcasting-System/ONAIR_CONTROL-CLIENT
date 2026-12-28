@@ -19,9 +19,11 @@ interface ToastStore {
 
 let seq = 0;
 
-const useToastStore = create<ToastStore>((set) => ({
+const useToastStore = create<ToastStore>((set, get) => ({
   toasts: [],
   push: (message, type) => {
+    // 떠 있는 알림과 같은 말이면 또 쌓지 않는다 (음량을 끄는 동안 실패가 이어질 때)
+    if (get().toasts.some((t) => t.message === message && t.type === type)) return;
     const id = ++seq;
     set((s) => ({ toasts: [...s.toasts, { id, message, type }] }));
     setTimeout(() => {

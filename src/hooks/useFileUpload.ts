@@ -22,6 +22,17 @@ function serverDetail(xhr: XMLHttpRequest): string | null {
   }
 }
 
+/** 몇 개는 못 올림 — done 은 그래도 올라간 수 */
+export class UploadError extends Error {
+  constructor(
+    message: string,
+    readonly done: number,
+  ) {
+    super(message);
+    this.name = "UploadError";
+  }
+}
+
 export const useFileUpload = () => {
   const [isUploading, setIsUploading] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -39,7 +50,7 @@ export const useFileUpload = () => {
     const endpoint = `${BASE}/files/upload`;
 
     try {
-      const results = await Promise.all(
+      const settled = await Promise.allSettled(
         Array.from(files).map(
           (file) =>
             new Promise<UploadedFile>((resolve, reject) => {
@@ -82,6 +93,9 @@ export const useFileUpload = () => {
         ),
       );
 
+      const results = settled.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+      const reasons = settled.flatMap((r) => (r.status === "rejected" ? [(r.reason as Error).message] : []));
+      if (reasons.length) throw new UploadError([...new Set(reasons)].slice(0, 3).join("\n"), results.length);
       setProgress(100);
       return results;
     } catch (err: unknown) {

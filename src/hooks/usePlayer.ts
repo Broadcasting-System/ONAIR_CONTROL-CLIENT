@@ -1,5 +1,8 @@
 import { useCallback } from "react";
+import { toast } from "@/components/common/Toast";
 import { getApiBase } from "@/lib/apiBase";
+import { failure, HttpError } from "@/lib/http";
+import { SERVER_DOWN } from "@/lib/serverDown";
 
 type PlayerBody = {
   action: "play" | "pause" | "toggle" | "seek" | "volume" | "fit" | "loop";
@@ -12,18 +15,22 @@ type PlayerBody = {
 
 const chQs = (channel: number) => (channel > 1 ? `?channel=${channel}` : "");
 
-async function sendPlayer(body: PlayerBody, channel: number = 1) {
+/** 재생·슬라이드·글자 조작 — 안 먹었으면 알린다 (누른 사람은 화면이 바뀐 줄 안다) */
+async function send(path: string, body: object, channel: number) {
   try {
-    const res = await fetch(`${getApiBase()}/display/player${chQs(channel)}`, {
+    const res = await fetch(`${getApiBase()}/display/${path}${chQs(channel)}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
-    return res.ok ? await res.json() : null;
-  } catch {
+    if (!res.ok) throw await failure(res);
+    return await res.json().catch(() => null);
+  } catch (e) {
+    toast.error(e instanceof HttpError ? e.message : SERVER_DOWN);
     return null;
   }
 }
+const sendPlayer = (body: PlayerBody, channel: number) => send("player", body, channel);
 
 /** 일반 display 영상 재생 제어 (서버 권위적, WS로 display·control 동기화). channel 대상. */
 export function usePlayer(channel: number = 1) {
@@ -50,35 +57,15 @@ export function usePlayer(channel: number = 1) {
     (loop: boolean) => sendPlayer({ action: "loop", loop }, channel),
     [channel],
   );
-  const setSlide = useCallback(async (index: number) => {
-    try {
-      await fetch(`${getApiBase()}/display/slide${chQs(channel)}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ index }),
-      });
-    } catch {
-      /* ignore */
-    }
-  }, [channel]);
+  const setSlide = useCallback((index: number) => send("slide", { index }, channel), [channel]);
   const setOverlay = useCallback(
-    async (patch: {
+    (patch: {
       text?: string;
       size?: number;
       color?: string;
       position?: "top" | "center" | "bottom";
       visible?: boolean;
-    }) => {
-      try {
-        await fetch(`${getApiBase()}/display/overlay${chQs(channel)}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(patch),
-        });
-      } catch {
-        /* ignore */
-      }
-    },
+    }) => send("overlay", patch, channel),
     [channel],
   );
   return { play, pause, toggle, seek, setVolume, setMuted, setFit, setLoop, setSlide, setOverlay };
