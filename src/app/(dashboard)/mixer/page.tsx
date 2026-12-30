@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import EmptyState from "@/components/common/EmptyState";
+import { SERVER_DOWN } from "@/lib/serverDown";
 import PageTabs from "@/components/common/PageTabs";
 import SectionHeader from "@/components/common/SectionHeader";
 import AutoAudioPanel from "@/components/hall/AutoAudioPanel";
@@ -19,7 +20,7 @@ const AUDIO_TABS = [
 ];
 
 export default function AudioPage() {
-  const { halls: allHalls, isLoading: hallsLoading } = useHalls();
+  const { halls: allHalls, isLoading: hallsLoading, isError: hallsDown } = useHalls();
   const halls = allHalls.filter((h) => h.hasMixer);
   // 두 탭이 같은 공간을 본다 — 믹서 현장 세팅과도 같은 저장값
   const [hallId, setHallId] = usePersistentState<string | null>("onair.mixer.hall", null);
@@ -34,7 +35,7 @@ export default function AudioPage() {
     return (
       <div className="flex flex-col gap-5">
         <SectionHeader>오디오</SectionHeader>
-        <EmptyState>오디오 믹서가 없어요</EmptyState>
+        <EmptyState>{hallsDown ? SERVER_DOWN : "오디오 믹서가 없어요"}</EmptyState>
       </div>
     );
   }

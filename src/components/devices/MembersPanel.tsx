@@ -1022,7 +1022,7 @@ export default function MembersPanel() {
           )}
         </label>
         <span className="md:ml-auto">{toggle}</span>
-        <div className="grid w-full grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] gap-2 md:flex md:w-auto">
+        <div className="grid w-full grid-cols-[1.25fr_1fr] gap-2 md:flex md:w-auto">
           <NeonButton
             tone="white"
             data-tour="members.export"

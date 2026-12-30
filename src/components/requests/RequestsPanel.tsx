@@ -9,6 +9,7 @@ import PageTabs from "@/components/common/PageTabs";
 import SectionHeader from "@/components/common/SectionHeader";
 import ConfirmModal from "@/components/common/ConfirmModal";
 import { toast } from "@/components/common/Toast";
+import { SERVER_DOWN } from "@/lib/serverDown";
 import { useMe } from "@/hooks/useMe";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { cn } from "@/lib/utils";
@@ -434,10 +435,10 @@ function TeachersView({ canDecide }: { canDecide: boolean }) {
 }
 
 export default function RequestsPanel() {
-  const { isAdmin, canOperate, loading } = useMe();
+  const { isAdmin, canOperate, loading, down } = useMe();
   const counts = useRequestCounts(canOperate);
   const [tab, setTab] = useState<"requests" | "teachers">("requests");
-  if (!canOperate) return loading ? null : <p className="font-pretendard text-white/40">부원 이상만 볼 수 있어요</p>;
+  if (!canOperate) return loading ? null : <p className="font-pretendard text-white/40">{down ? SERVER_DOWN : "부원 이상만 볼 수 있어요"}</p>;
   return (
     <div className="flex min-h-0 flex-col gap-4 md:h-full md:gap-5">
       <div className="flex flex-wrap items-center gap-4">

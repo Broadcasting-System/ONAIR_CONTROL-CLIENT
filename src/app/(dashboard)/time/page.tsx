@@ -18,6 +18,7 @@ import SectionHeader from "@/components/common/SectionHeader";
 import EmptyState from "@/components/common/EmptyState";
 import { toast } from "@/components/common/Toast";
 import { groupLabel, useTimeGroups } from "@/hooks/useTimeGroups";
+import { SERVER_DOWN } from "@/lib/serverDown";
 import { useFiles } from "@/hooks/useFiles";
 import { useSpeakerMatrix } from "@/hooks/useSpeakerMatrix";
 import { useMe } from "@/hooks/useMe";
@@ -59,7 +60,7 @@ function useMinuteNow(): Date | null {
   return now;
 }
 
-function SpecialSwitch({ on, disabled, onToggle, className }: { on: boolean; disabled: boolean; onToggle: () => void; className?: string }) {
+function SpecialSwitch({ on, disabled, title, onToggle, className }: { on: boolean; disabled: boolean; title?: string; onToggle: () => void; className?: string }) {
   return (
     <button
       type="button"
@@ -68,7 +69,7 @@ function SpecialSwitch({ on, disabled, onToggle, className }: { on: boolean; dis
       data-tour="time.special"
       disabled={disabled}
       onClick={onToggle}
-      title={disabled ? "울리는 그룹이 없어요" : undefined}
+      title={title}
       className={cn(
         "flex h-11 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-[11px] border px-3 font-mbc text-[14px] transition-colors disabled:cursor-not-allowed disabled:opacity-40 md:h-10",
         on ? "border-[#FF3B3B]/45 bg-[#FF3B3B]/10 text-white" : "border-white/10 bg-white/[0.03] text-white/60 hover:text-white",
@@ -105,13 +106,16 @@ export default function TimePage() {
     pasteBells,
     resetBells,
     sendTimeTable,
+    toPc,
     renameGroup,
     liveGroupId,
     liveGroup,
     liveName,
     isSpecialActive,
     setSpecialMode,
+    switching,
     loaded,
+    down,
   } = useTimeGroups();
 
   const { files, fetchFiles } = useFiles();
@@ -122,6 +126,8 @@ export default function TimePage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [resetOpen, setResetOpen] = useState(false);
   const [liveConfirm, setLiveConfirm] = useState(false);
+  // 장비로 울리던 시보가 PC 로 바뀌는 적용 — 붙여넣기로 모르는 새 바뀌는 일이 있어 먼저 묻는다
+  const [pcConfirm, setPcConfirm] = useState<{ activate: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const isMobile = useIsMobile();
   const now = useMinuteNow();
@@ -241,7 +247,8 @@ export default function TimePage() {
       setBusy(false);
     }
   };
-  const onApply = (activate: boolean) => (activate && !isLive ? setLiveConfirm(true) : void apply(activate));
+  const askLive = (activate: boolean) => (activate && !isLive ? setLiveConfirm(true) : void apply(activate));
+  const onApply = (activate: boolean) => (toPc.length ? setPcConfirm({ activate }) : askLive(activate));
 
   const editorKey = `${activeGroup.id}-${activeDay}-${currentId}`;
   const editor =
@@ -274,7 +281,7 @@ export default function TimePage() {
             className="rounded-xl [&>button]:rounded-[9px] [&>button]:px-[15px] [&>button]:py-3 md:[&>button]:py-[7px]"
           />
         )}
-        {tab === "table" && (
+        {tab === "table" && !down && (
           <LiveBellStatus
             liveName={liveName}
             next={upcoming?.next ?? null}
@@ -305,18 +312,20 @@ export default function TimePage() {
           right={
             <SpecialSwitch
               on={isSpecialActive}
-              disabled={liveGroupId == null}
-              onToggle={() => setSpecialMode(!isSpecialActive)}
+              disabled={liveGroupId == null || switching}
+              title={liveGroupId == null ? "울리는 그룹이 없어요" : undefined}
+                onToggle={() => setSpecialMode(!isSpecialActive)}
               className="mb-1.5 max-md:hidden"
             />
           }
         >
-          <div className="flex flex-col gap-2.5 md:flex-row md:items-center">
+          <div inert={busy} className={cn("flex flex-col gap-2.5 transition-opacity md:flex-row md:items-center", busy && "opacity-50")}>
             <DaySelector days={DAYS} activeDay={activeDay} today={today} onSelect={selectDay} className="w-full md:w-auto" />
             <div className="flex items-center gap-2 md:ml-auto">
               <SpecialSwitch
                 on={isSpecialActive}
-                disabled={liveGroupId == null}
+                disabled={liveGroupId == null || switching}
+                title={liveGroupId == null ? "울리는 그룹이 없어요" : undefined}
                 onToggle={() => setSpecialMode(!isSpecialActive)}
                 className="min-w-0 flex-1 justify-between md:hidden"
               />
@@ -346,9 +355,10 @@ export default function TimePage() {
             </div>
           </div>
 
-          <div className="mt-3 grid min-h-0 flex-1 gap-4 md:mt-3.5 md:grid-cols-[minmax(0,470px)_minmax(0,1fr)]">
+          <div inert={busy} className={cn("mt-3 grid min-h-0 flex-1 gap-4 transition-opacity md:mt-3.5 md:grid-cols-[minmax(0,470px)_minmax(0,1fr)]", busy && "opacity-50")}>
             <BellTimeline
               bells={bells}
+              down={down}
               selectedId={currentId}
               changed={changed}
               sections={sections}
@@ -364,7 +374,7 @@ export default function TimePage() {
                 editor
               ) : (
                 <div className="flex flex-1 flex-col items-center justify-center">
-                  <EmptyState>{bells.length ? "고른 시보가 없어요" : "이 요일은 시보가 없어요"}</EmptyState>
+                  <EmptyState>{down ? SERVER_DOWN : bells.length ? "고른 시보가 없어요" : "이 요일은 시보가 없어요"}</EmptyState>
                 </div>
               )}
             </div>
@@ -413,6 +423,14 @@ export default function TimePage() {
           resetBells();
           setSelectedId(null);
         }}
+      />
+      <TimeConfirm
+        open={!!pcConfirm}
+        title="PC로 바꿀까요?"
+        message={`장비로 울리던 시보 ${toPc.reduce((n, d) => n + d.count, 0)}개가 PC로 바뀌어요.\n${toPc.map((d) => `${DAY_LABEL[d.day]} ${d.count}개`).join(" · ")}`}
+        confirmText="PC로 바꾸기"
+        onClose={() => setPcConfirm(null)}
+        onConfirm={() => pcConfirm && askLive(pcConfirm.activate)}
       />
       <TimeConfirm
         open={liveConfirm}

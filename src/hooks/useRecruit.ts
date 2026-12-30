@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { HttpError, retryUnlessClientError } from "@/lib/http";
+import { retryWhileDown } from "@/lib/serverDown";
 import { recruitApi } from "@/lib/recruitApi";
 
 /** 방송부 모집 react-query 열쇠 */
@@ -19,7 +20,7 @@ export function useRecruitCurrent() {
     queryKey: recruitKeys.current,
     queryFn: recruitApi.current,
     retry: retryUnlessClientError,
-    refetchInterval: 60_000,
+    refetchInterval: retryWhileDown(60_000),
   });
 }
 

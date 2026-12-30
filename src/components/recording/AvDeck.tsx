@@ -206,7 +206,7 @@ export default function AvDeck({
         <div className="flex min-w-0 flex-wrap items-center gap-x-3.5 gap-y-1 [grid-area:info]">
           <span
             className={cn(
-              "font-orbitron text-[30px] font-bold leading-none tracking-[0.04em] tabular-nums md:text-[44px]",
+              "font-orbitron text-[26px] font-bold leading-none tracking-[0.02em] tabular-nums md:text-[44px] md:tracking-[0.04em]",
               recording ? "text-[#ff4d55]" : "text-white",
             )}
           >
