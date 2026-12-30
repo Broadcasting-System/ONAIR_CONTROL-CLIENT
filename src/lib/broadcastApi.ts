@@ -1,4 +1,4 @@
-import { failure, request, upload } from "@/lib/http";
+import { failure, post, request, upload } from "@/lib/http";
 import { getApiBase } from "@/lib/apiBase";
 
 /** GET /api/tts/voices — "gtts"(기본) + Google 목소리 */
@@ -58,6 +58,27 @@ export interface BellGuardStatus {
   now: number | null;
 }
 
+/** 스피커로 나가는 음원 하나 */
+export interface PlayingNow {
+  id: string;
+  title: string;
+  /** 올린 음원 파일 이름 또는 시보 음원 'device:077' */
+  source: string;
+  targets: string[];
+  by: string;
+  state: "preparing" | "playing";
+  seconds: number | null;
+  elapsed: number;
+  /** 다 나가기 전에 종 때문에 멈출 자리(초) */
+  cut: { bell: string; seconds: number } | null;
+}
+
+/** GET /api/broadcast/play */
+export interface PlayStatus {
+  playing: PlayingNow | null;
+  last: { id: string; title: string; ok: boolean; reason: "end" | "stop" | "bell" | "shutdown"; message: string | null; bell: string | null; at: number } | null;
+}
+
 export const RATE_MIN = 0.8;
 export const RATE_MAX = 1.3;
 export const TTS_MAX_CHARS = 500;
@@ -82,6 +103,11 @@ export const broadcastApi = {
   micOptions: () => request<MicOptions>("/broadcast/mic/options"),
   liveStatus: () => request<LiveStatus>("/broadcast/live/status"),
   bellGuard: () => request<BellGuardStatus>("/broadcast/bell-guard"),
+
+  playStatus: () => request<PlayStatus>("/broadcast/play"),
+  /** 음원을 고른 곳에 바로 — 시작하면 바로 답이 온다. 다음 종 전에 서버가 멈춘다 */
+  play: (source: string, targets: string[]) => post<PlayStatus>("/broadcast/play", { source, targets }),
+  stopPlay: () => post<PlayStatus>("/broadcast/play/stop"),
 
   /** 목소리 미리 듣기 — 교실 스피커는 켜지 않는다. audio/mpeg 와 기본 음성으로 대신했는지 */
   async preview(voice: string, rate: number, signal?: AbortSignal): Promise<{ blob: Blob; fallback: boolean }> {

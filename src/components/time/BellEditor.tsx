@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Loader2, MonitorOff, Music, Pencil, Play, Square } from "lucide-react";
+import { Loader2, MonitorOff, Music, Pencil, Play, Square, Volume2 } from "lucide-react";
 import { Bell, AudioFile, DayType } from "@/types/time";
 import NeonButton from "@/components/common/NeonButton";
 import { cn } from "@/lib/utils";
@@ -14,6 +14,8 @@ import { audioKey } from "./bellUtils";
 import DeviceGroupPicker from "./DeviceGroupPicker";
 import { DEFAULT_DEVICE_GROUP, deviceMatch, hasPcBackup } from "@/constants/deviceBell";
 import { useDeviceBell } from "@/hooks/useDeviceBell";
+import { useMe } from "@/hooks/useMe";
+import { deviceSource, usePlayWindow } from "@/hooks/usePlayNow";
 
 interface BellEditorProps {
   /** 고칠 시보 (새 시보면 null) */
@@ -33,6 +35,7 @@ export default function BellEditor({ bell, audioFiles, initialDays, onSave, onDe
   const [time, setTime] = useState(bell?.time ?? "");
   const [days, setDays] = useState<DayType[]>(initialDays ?? []);
   const { info: device } = useDeviceBell();
+  const { canOperate } = useMe();
   const old = bell && bell.ringBy !== "device" ? bell : null;
   const match = old && deviceMatch(old, audioFiles.find((f) => audioKey(f.url) === audioKey(old.audioFile))?.name, device);
   const [pickedGroup, setDeviceGroup] = useState<number | undefined>(bell ? bell.deviceGroup : DEFAULT_DEVICE_GROUP);
@@ -99,6 +102,19 @@ export default function BellEditor({ bell, audioFiles, initialDays, onSave, onDe
     deviceTrack && device.tracks.length > 0 && !device.tracks.some((t) => t.no === deviceTrack)
       ? [{ no: deviceTrack, name: "장비에 없음" }, ...device.tracks]
       : device.tracks;
+
+  // 이 시보의 음원을 이 시보의 장소에 지금 — 고르고 저장하지 않은 값 그대로
+  const playTrack = device.tracks.find((t) => t.no === deviceTrack && t.audio);
+  const openPlay = () => {
+    if (!playTrack) return;
+    stopPreview();
+    usePlayWindow.getState().open({
+      source: deviceSource(playTrack.no),
+      title: playTrack.name,
+      audioUrl: `${getApiBase()}/time/device/tracks/${playTrack.no}/audio`,
+      targets: device.groups.find((g) => g.no === deviceGroup)?.speakers ?? [],
+    });
+  };
 
   const previewButton = (
     <button
@@ -196,6 +212,11 @@ export default function BellEditor({ bell, audioFiles, initialDays, onSave, onDe
           />
         </div>
         {previewButton}
+        {canOperate && (
+          <NeonButton tone="white" data-tour="time.editor.play" disabled={!playTrack} onClick={openPlay} icon={<Volume2 />} className="shrink-0 px-3.5 md:h-10">
+            지금 재생
+          </NeonButton>
+        )}
       </div>
 
       {!!deviceGroup && !!deviceTrack && !hasPcBackup({ ...kept, deviceGroup, deviceTrack }, device) && (

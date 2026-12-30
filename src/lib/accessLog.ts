@@ -59,6 +59,8 @@ const RULES: Rule[] = [
   ["*", /^\/api\/broadcast\/execute/, "방송 내보내기", "방송"],
   ["*", /^\/api\/broadcast\/preview/, "방송 미리 듣기", "방송"],
   ["*", /^\/api\/broadcast\/clip/, "녹음 방송", "방송"],
+  ["*", /^\/api\/broadcast\/play\/stop/, "음원 멈추기", "방송"],
+  ["*", /^\/api\/broadcast\/play/, "음원 재생", "방송"],
   ["WS", /^\/api\/broadcast\/live/, "마이크 방송", "방송"],
   ["DELETE", /^\/api\/broadcast\/schedule\//, "방송 예약 취소", "방송"],
   ["*", /^\/api\/broadcast\/schedule/, "방송 예약", "방송"],
@@ -281,6 +283,7 @@ const CHAT_EVENTS: Record<string, string> = {
 const AUTO_KINDS: Record<string, [label: string, group: string]> = {
   bell: ["시보", "시보"],
   broadcast: ["예약 방송", "방송"],
+  play: ["음원 재생", "방송"],
   teacher: ["선생님 요청 방송", "요청"],
   display: ["예약 송출", "송출"],
   energy: ["야간 절전", "시보"],

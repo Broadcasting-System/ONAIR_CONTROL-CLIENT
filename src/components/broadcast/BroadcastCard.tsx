@@ -7,9 +7,10 @@ import { useMe } from "@/hooks/useMe";
 import { useBroadcastTargets } from "./TargetPicker";
 import TtsPanel from "./TtsPanel";
 import MicPanel from "./MicPanel";
+import AudioPanel from "./AudioPanel";
 import { Segmented } from "./parts";
 
-type Tab = "tts" | "mic";
+type Tab = "tts" | "mic" | "audio";
 
 /** /main?mic=1 이면 마이크 탭 (폰 홈 '마이크 방송'·CUE 튜토리얼) */
 function MicParam({ onMic }: { onMic: () => void }) {
@@ -20,7 +21,7 @@ function MicParam({ onMic }: { onMic: () => void }) {
   return null;
 }
 
-/** 메인 '방송' 칸 — TTS 와 마이크(실시간·녹음 후 방송) */
+/** 메인 '방송' 칸 — TTS · 마이크(실시간·녹음 후 방송) · 음원 */
 export default function BroadcastCard() {
   const [tab, setTab] = useState<Tab>("tts");
   const [locked, setLocked] = useState(false);
@@ -44,12 +45,21 @@ export default function BroadcastCard() {
           options={[
             { value: "tts", label: "TTS", tour: "main.broadcast.tab.tts" },
             { value: "mic", label: "마이크", tour: "main.broadcast.tab.mic" },
+            { value: "audio", label: "음원", tour: "main.broadcast.tab.audio" },
           ]}
         />
       </div>
       <div className="flex flex-col gap-2.5 md:gap-7 md:rounded-[24px] md:border md:border-sidebar-border md:bg-sidebar md:p-8 md:shadow-2xl">
         {tab === "tts" ? (
           <TtsPanel
+            names={names}
+            targets={selected}
+            setTargets={setSelected}
+            canOperate={canOperate}
+            testSpeaker={isSuperadmin}
+          />
+        ) : tab === "audio" ? (
+          <AudioPanel
             names={names}
             targets={selected}
             setTargets={setSelected}

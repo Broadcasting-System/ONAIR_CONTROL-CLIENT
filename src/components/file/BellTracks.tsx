@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState, type ReactNode } from "react";
-import { AlertTriangle, Loader2, Monitor, Music, Pause, Pencil, Play, Plus, RefreshCw, Router, Trash2, Unplug, X } from "lucide-react";
+import { AlertTriangle, Loader2, Monitor, Music, Pause, Pencil, Play, Plus, RefreshCw, Router, Trash2, Unplug, Volume2, X } from "lucide-react";
 import ConfirmModal from "@/components/common/ConfirmModal";
 import EmptyState from "@/components/common/EmptyState";
 import InputModal from "@/components/common/InputModal";
@@ -11,6 +11,7 @@ import { toast } from "@/components/common/Toast";
 import type { DeviceTracksInfo, ManagedTrack } from "@/constants/deviceBell";
 import { trackAudioUrl, useBellTracks } from "@/hooks/useBellTracks";
 import { useMe } from "@/hooks/useMe";
+import { deviceSource, usePlayWindow } from "@/hooks/usePlayNow";
 import { SERVER_DOWN } from "@/lib/serverDown";
 import { cn } from "@/lib/utils";
 import { AudioDetail, fmtDur, fmtSize, useAudio } from "./audio";
@@ -153,6 +154,7 @@ function AddModal({ taken, onClose, onAdd }: { taken: Map<string, string>; onClo
 export default function BellTracks({ q }: { q: string }) {
   const lib = useBellTracks();
   const { canOperate, isAdmin } = useMe();
+  const openPlay = usePlayWindow((s) => s.open);
   const [selNo, setSelNo] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [renaming, setRenaming] = useState<ManagedTrack | null>(null);
@@ -194,9 +196,21 @@ export default function BellTracks({ q }: { q: string }) {
             {[fmtDur(selected.seconds ?? 0), fmtSize(selected.size ?? 0), selected.uses ? `시보 ${selected.uses}개` : ""].filter(Boolean).join(" · ")}
           </div>
         </div>
+        {canOperate && selected.audio && (
+          <NeonButton
+            onClick={() => {
+              onClose?.(); // 폰은 상세가 재생 바 자리를 덮는다
+              openPlay({ source: deviceSource(selected.no), title: selected.name, audioUrl: url(selected), seconds: selected.seconds });
+            }}
+            icon={<Volume2 />}
+            className="w-full"
+          >
+            스피커로 재생
+          </NeonButton>
+        )}
         {edit && synced && (
           <div className="grid grid-cols-[1.45fr_1fr] gap-2">
-            <NeonButton disabled={locked} onClick={() => replaceInput.current?.click()} icon={<RefreshCw />} className="col-span-2 h-10 md:h-10">
+            <NeonButton tone="white" disabled={locked} onClick={() => replaceInput.current?.click()} icon={<RefreshCw />} className="col-span-2 h-10 md:h-10">
               소리 바꾸기
             </NeonButton>
             <NeonButton tone="white" disabled={locked} onClick={() => setRenaming(selected)} icon={<Pencil />} className={cn("h-10 md:h-10", !isAdmin && "col-span-2")}>
