@@ -54,7 +54,7 @@ export default function BellTimeline({
   className,
 }: BellTimelineProps) {
   const rows = useMemo(() => sortBells(bells), [bells]);
-  const deviceGroups = useDeviceBell().info.groups;
+  const { info: deviceInfo } = useDeviceBell();
   const scrollRef = useRef<HTMLDivElement>(null);
   const nowAt = nowHM == null ? -2 : rows.findIndex((b) => b.time > nowHM);
   const hasRows = rows.length > 0;
@@ -131,8 +131,8 @@ export default function BellTimeline({
                             )}
                           >
                             <Router size={13} strokeWidth={2} className="shrink-0" aria-label="장비" />
-                            {deviceGroupName(deviceGroups, b.deviceGroup)}
-                            {!hasPcBackup(b) && (
+                            {deviceGroupName(deviceInfo.groups, b.deviceGroup)}
+                            {!hasPcBackup(b, deviceInfo) && (
                               <span title="PC로 대신 못 울려요" className="ml-0.5 inline-flex shrink-0 text-white/30">
                                 <MonitorOff size={12} strokeWidth={2} aria-label="PC로 대신 못 울려요" />
                               </span>

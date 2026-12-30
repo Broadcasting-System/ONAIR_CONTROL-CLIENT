@@ -3,13 +3,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Popover as P } from "radix-ui";
-import { ChevronDown, History, MoreHorizontal, RadioTower, Settings2 } from "lucide-react";
+import { ChevronDown, CircleStop, History, MoreHorizontal, RadioTower, Settings2 } from "lucide-react";
 import LearnWizard from "@/components/devices/LearnWizard";
 import MappingBellNote from "@/components/devices/MappingBellNote";
 import NeonButton from "@/components/common/NeonButton";
 import Select from "@/components/common/Select";
 import { toast } from "@/components/common/Toast";
-import { TimeConfirm, ghostBtn } from "@/components/time/TimeToolbar";
+import ConfirmModal from "@/components/common/ConfirmModal";
+import { ghostBtn } from "@/components/time/TimeToolbar";
 import { StatusDot, adminField, adminPanel, chipCls } from "@/components/devices/adminUi";
 import { CATEGORY_ORDER, DEAD_SPEAKERS, SPEAKER_CATEGORY } from "@/constants/speakerMap";
 import { SPEAKER_MATRIX_KEY } from "@/hooks/useSpeakerMatrix";
@@ -422,12 +423,12 @@ export default function SpeakerMappingPanel() {
         )}
       </div>
 
-      <TimeConfirm
-        open={confirmStop}
+      <ConfirmModal
+        isOpen={confirmStop}
+        icon={CircleStop}
         title="찾기 끝내기"
         message={`저장하지 않은 칸 ${changed}개`}
         confirmText="끝내기"
-        danger
         onClose={() => setConfirmStop(false)}
         onConfirm={() => session("stop")}
       />
@@ -668,8 +669,10 @@ function BackupMenu({ onRestored }: { onRestored: (m: SpeakerMatrix) => void }) 
           </P.Content>
         </P.Portal>
       </P.Root>
-      <TimeConfirm
-        open={!!pick}
+      <ConfirmModal
+        isOpen={!!pick}
+        icon={History}
+        isDestructive={false}
         title="매핑 되돌리기"
         message={pick ? `${pick.label} 저장본으로 되돌릴까요?` : ""}
         confirmText="되돌리기"

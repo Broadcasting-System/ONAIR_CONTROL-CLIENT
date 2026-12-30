@@ -101,7 +101,7 @@ test("폰 홈에 붙인 그룹 이름이 보인다", async ({ page }) => {
   await expect(page.getByText("평상시 송출 중")).toBeVisible();
 });
 
-test("소리가 안 나는 PC 시보는 저장되지 않는다", async ({ page }) => {
+test("음원을 안 고른 시보는 저장되지 않는다", async ({ page }) => {
   const t = new TimePage(page);
   await t.open("월");
   await page.locator('[data-tour="time.bells"]').or(page.locator("main")).getByRole("button", { name: "시보 추가" }).first().click();
@@ -109,11 +109,11 @@ test("소리가 안 나는 PC 시보는 저장되지 않는다", async ({ page }
   await page.locator('[data-tour="time.editor.time"]').locator("visible=true").first().click();
   await page.getByRole("button", { name: "확인" }).click();
   await t.save();
-  await expect(toastOf(page, "음악을 골라 주세요")).toBeVisible();
+  await expect(toastOf(page, "음원을 골라 주세요")).toBeVisible();
   await expect(t.row("빈 시보")).toHaveCount(0);
 });
 
-test("장소가 없는 PC 시보는 저장되지 않는다", async ({ page }) => {
+test("장소를 안 고른 시보는 저장되지 않는다", async ({ page }) => {
   await server.saveElsewhere(1, (days) => {
     for (const b of days.find((d) => d.dayType === "M")!.bells) Object.assign(b, { speakers: [] });
   });

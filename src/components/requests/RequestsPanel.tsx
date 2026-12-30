@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarClock, Check, ChevronLeft, Ellipsis, Play, X } from "lucide-react";
+import { CalendarClock, Check, ChevronLeft, Ellipsis, Play, UserX, X } from "lucide-react";
 import EmptyState from "@/components/common/EmptyState";
 import NeonButton from "@/components/common/NeonButton";
 import PageTabs from "@/components/common/PageTabs";
@@ -425,6 +425,7 @@ function TeachersView({ canDecide }: { canDecide: boolean }) {
           if (confirm) act.mutate(() => requestsApi.revoke(confirm.id));
           setConfirm(null);
         }}
+        icon={UserX}
         title="선생님 내보내기"
         message={`${confirm?.name ?? ""} 선생님은 더 이상 요청을 보낼 수 없어요`}
         confirmText="내보내기"

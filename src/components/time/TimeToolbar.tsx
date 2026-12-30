@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { Popover as P } from "radix-ui";
 import { ClipboardPaste, Copy, CopyPlus, Eraser, MoreHorizontal, Send } from "lucide-react";
 import NeonButton from "@/components/common/NeonButton";
-import Portal from "@/components/common/Portal";
+import ConfirmModal from "@/components/common/ConfirmModal";
 import { DAYS, DAY_LABEL } from "@/constants/days";
 import { DayType } from "@/types/time";
 import { cn } from "@/lib/utils";
@@ -15,54 +15,6 @@ export const redBtn =
   "flex h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[11px] border border-black bg-[linear-gradient(180deg,#ff5a52,#d9201e)] px-4 font-mbc text-[14px] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_2px_0_#5c0b0b] transition-opacity disabled:opacity-50 md:h-[38px]";
 const popBox =
   "z-[900] rounded-[18px] border border-white/[0.12] bg-[#141416] p-3 text-white shadow-[0_24px_60px_rgba(0,0,0,0.65)] outline-none";
-
-// ---------------------------------------------------------------- 확인 창 (흑백 + 빨강)
-
-export function TimeConfirm({
-  open,
-  title,
-  message,
-  confirmText,
-  onClose,
-  onConfirm,
-}: {
-  open: boolean;
-  title: string;
-  message: ReactNode;
-  confirmText: string;
-  /** 지우는 확인 (지금은 모양이 같다) */
-  danger?: boolean;
-  onClose: () => void;
-  onConfirm: () => void;
-}) {
-  if (!open) return null;
-  return (
-    <Portal>
-      <div className="fixed inset-0 z-[950] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" role="dialog" aria-modal>
-        <div className="absolute inset-0" onClick={onClose} />
-        <div className="relative w-full max-w-[400px] rounded-[20px] border border-white/10 bg-[#141416] p-5 shadow-[0_24px_60px_rgba(0,0,0,0.65)]">
-          <h2 className="font-mbc text-[19px] text-white">{title}</h2>
-          <div className="mt-2.5 whitespace-pre-line font-pretendard text-[14.5px] leading-relaxed text-white/70">{message}</div>
-          <div className="mt-5 flex gap-2">
-            <NeonButton tone="white" onClick={onClose} className="h-11 flex-1 md:h-11">
-              취소
-            </NeonButton>
-            <NeonButton
-              autoFocus
-              onClick={() => {
-                onConfirm();
-                onClose();
-              }}
-              className="h-11 flex-1 md:h-11"
-            >
-              {confirmText}
-            </NeonButton>
-          </div>
-        </div>
-      </div>
-    </Portal>
-  );
-}
 
 // ---------------------------------------------------------------- 다른 요일에 복사
 
@@ -141,12 +93,12 @@ export function CopyDaysButton({
           </P.Content>
         </P.Portal>
       </P.Root>
-      <TimeConfirm
-        open={confirm}
+      <ConfirmModal
+        icon={CopyPlus}
+        isOpen={confirm}
         title="덮어쓸까요?"
         message={`${names} 시보 ${lost}개가 지워지고 ${DAY_LABEL[activeDay]} 시보로 바뀌어요.`}
         confirmText="덮어쓰기"
-        danger
         onClose={() => setConfirm(false)}
         onConfirm={run}
       />

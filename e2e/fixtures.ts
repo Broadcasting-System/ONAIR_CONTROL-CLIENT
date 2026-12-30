@@ -30,6 +30,7 @@ export interface Row {
   label: string;
   time: string;
   ringBy?: "pc" | "device";
+  deviceGroup?: number;
   deviceTrack?: string;
 }
 type Day = "M" | "T" | "W" | "TH" | "F" | "P";
@@ -118,7 +119,12 @@ export class TimePage {
     await this.row(label).click();
     await expect(this.editor().getByRole("textbox").first()).toHaveValue(label);
   }
-  ring = (where: "PC" | "장비") => this.editor().getByRole("radio", { name: where }).click();
+  rename = (label: string) => this.editor().getByRole("textbox").first().fill(label);
+  track = () => this.editor().getByRole("combobox", { name: "장비 음원" });
+  async pickTrack(name: string) {
+    await this.track().click();
+    await this.page.getByRole("option", { name }).click();
+  }
   save = () => this.editor().getByRole("button", { name: /^(저장|추가)/ }).click();
   async more(item: "복사해 두기" | "붙여넣기") {
     await this.page.getByRole("button", { name: "더 보기" }).click();

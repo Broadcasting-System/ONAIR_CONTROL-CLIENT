@@ -1,5 +1,6 @@
 "use client";
 
+import { VolumeX } from "lucide-react";
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -140,6 +141,7 @@ export default function MobileHomePage() {
             throw e; // 창을 열어 둬서 바로 다시 누를 수 있게
           }
         }}
+        icon={VolumeX}
         title="스피커 모두 끄기"
         message="켜져 있는 교실 스피커를 모두 꺼요"
         confirmText="끄기"
