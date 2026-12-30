@@ -11,6 +11,7 @@ import { useMe } from "@/hooks/useMe";
 import ChatPanel, { useChatShortcutLabel } from "@/components/chat/ChatPanel";
 import { useChatPanel } from "@/stores/chatStore";
 import MobileTabBar from "@/components/mobile/MobileTabBar";
+import PlayHost from "@/components/play/PlayHost";
 import MyDevicesModal from "@/components/devices/MyDevicesModal";
 import { useRequestCounts } from "@/components/requests/RequestsPanel";
 
@@ -166,6 +167,7 @@ export default function DashboardLayout({
       <main className="relative flex-1 overflow-auto bg-transparent">
         <div className="relative z-10 min-h-full px-4 pb-[calc(84px+env(safe-area-inset-bottom))] pt-[calc(12px+env(safe-area-inset-top))] md:p-10">
           {children}
+          <PlayHost />
         </div>
       </main>
 

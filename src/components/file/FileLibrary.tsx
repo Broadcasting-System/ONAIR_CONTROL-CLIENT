@@ -3,7 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- 썸네일·슬라이드는 서버가 주는 임의 주소 */
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { BellRing, ChevronLeft, ChevronRight, FileText, Film, Image as ImageIcon, Music, Pause, Pencil, Play, Presentation, Search, Send, Trash2, Upload, X } from "lucide-react";
+import { BellRing, ChevronLeft, ChevronRight, FileText, Film, Image as ImageIcon, Music, Pause, Pencil, Play, Presentation, Search, Send, Trash2, Upload, Volume2, X } from "lucide-react";
 import EmptyState from "@/components/common/EmptyState";
 import NeonButton from "@/components/common/NeonButton";
 import SectionHeader from "@/components/common/SectionHeader";
@@ -16,6 +16,7 @@ import { useFiles } from "@/hooks/useFiles";
 import { UploadError, useFileUpload } from "@/hooks/useFileUpload";
 import { useDisplay } from "@/hooks/useDisplay";
 import { useMe } from "@/hooks/useMe";
+import { usePlayWindow } from "@/hooks/usePlayNow";
 import { useChannelStore, MAX_CHANNELS } from "@/stores/channelStore";
 import { request } from "@/lib/http";
 import { cn } from "@/lib/utils";
@@ -338,6 +339,7 @@ function Detail({
       toast.error((e as Error).message || "송출하지 못했어요");
     }
   };
+  const openPlay = usePlayWindow((s) => s.open);
   return (
     <div className="flex flex-col gap-4 rounded-[20px] border border-white/[0.08] bg-[rgba(14,14,17,0.82)] p-4 backdrop-blur-md" data-tour="files.detail">
       {onClose && (
@@ -375,6 +377,18 @@ function Detail({
           ))}
         </div>
       )}
+      {canOperate && kind === "audio" && (
+        <NeonButton
+          onClick={() => {
+            onClose?.(); // 폰은 상세가 재생 바 자리를 덮는다
+            openPlay({ source: f.fileUrl, title: f.fileName.replace(/\.[^.]+$/, ""), audioUrl: f.fileUrl });
+          }}
+          icon={<Volume2 />}
+          className="w-full"
+        >
+          스피커로 재생
+        </NeonButton>
+      )}
       {canOperate && (
         <div className="flex flex-col gap-2" data-tour="files.detail.send">
           <div className="flex gap-1">
@@ -393,7 +407,7 @@ function Detail({
               </button>
             ))}
           </div>
-          <NeonButton disabled={isSending} onClick={send} icon={<Send />} className="w-full">
+          <NeonButton tone={kind === "audio" ? "white" : "red"} disabled={isSending} onClick={send} icon={<Send />} className="w-full">
             {channelName(ch)}에 송출
           </NeonButton>
         </div>
