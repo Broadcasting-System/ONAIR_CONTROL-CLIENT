@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Lock, LockOpen } from "lucide-react";
+import { Lock, LockOpen, SlidersVertical } from "lucide-react";
 import { useHalls, useHallsStatus } from "@/hooks/useHalls";
 import { useMixer } from "@/hooks/useMixer";
 import { useLighting } from "@/hooks/useLighting";
@@ -209,6 +209,8 @@ function HallCard({ hall }: { hall: HallSummary }) {
           if (ask) mixer.recallScene(ask.pc);
           setAsk(null);
         }}
+        icon={SlidersVertical}
+        isDestructive={false}
         title={`${ask?.name ?? ""} 씬`}
         message={`${hall.name} 콘솔을 이 씬으로 바꿔요`}
         confirmText="바꾸기"

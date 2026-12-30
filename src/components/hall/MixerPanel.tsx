@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { ShieldAlert } from "lucide-react";
+import { ShieldAlert, SlidersVertical } from "lucide-react";
 import ConfirmModal from "@/components/common/ConfirmModal";
 import ChannelProcessing from "@/components/hall/ChannelProcessing";
 import ChannelStrip from "@/components/hall/ChannelStrip";
@@ -399,6 +399,8 @@ export default function MixerPanel({ hallId, lead }: { hallId: string | null; le
         onConfirm={() => {
           if (pendingScene) recallScene(pendingScene.pc);
         }}
+        icon={SlidersVertical}
+        isDestructive={false}
         title="씬을 바꿀까요?"
         message={
           pendingScene

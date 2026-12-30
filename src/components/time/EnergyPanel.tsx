@@ -1,5 +1,6 @@
 "use client";
 
+import { Power } from "lucide-react";
 import { useEffect, useState } from "react";
 import ConfirmModal from "@/components/common/ConfirmModal";
 import NeonButton from "@/components/common/NeonButton";
@@ -204,6 +205,7 @@ export default function EnergyPanel() {
         isOpen={confirm}
         onClose={() => setConfirm(false)}
         onConfirm={runNow}
+        icon={Power}
         title="지금 모두 끄기"
         message={
           state.displays

@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Pencil, Power, RotateCcw, Save, Send } from "lucide-react";
+import { Pencil, Power, RotateCcw, Save, Send, Trash2 } from "lucide-react";
 import Portal from "@/components/common/Portal";
 import { toast } from "@/components/common/Toast";
-import { TimeConfirm, ghostBtn } from "@/components/time/TimeToolbar";
+import ConfirmModal from "@/components/common/ConfirmModal";
+import { ghostBtn } from "@/components/time/TimeToolbar";
 import NeonButton from "@/components/common/NeonButton";
 import { cn } from "@/lib/utils";
 import { useFiles } from "@/hooks/useFiles";
@@ -625,21 +626,21 @@ export default function BannerPanel({ lead }: { lead: ReactNode }) {
         onClose={() => setNaming(null)}
         onSubmit={(name) => (naming?.mode === "rename" ? rename(naming.item, name) : saveNew(name))}
       />
-      <TimeConfirm
-        open={deleting !== null}
+      <ConfirmModal
+        isOpen={deleting !== null}
+        icon={Trash2}
         title="현수막 지우기"
         message={`${deleting?.name || "이름 없음"}\n되돌릴 수 없어요`}
         confirmText="지우기"
-        danger
         onClose={() => setDeleting(null)}
         onConfirm={() => deleting && void remove(deleting)}
       />
-      <TimeConfirm
-        open={leaving !== null}
+      <ConfirmModal
+        isOpen={leaving !== null}
+        icon={Trash2}
         title="고친 내용을 버릴까요?"
         message="저장하지 않은 편집이 사라져요."
         confirmText="버리기"
-        danger
         onClose={() => setLeaving(null)}
         onConfirm={() => leaving?.()}
       />

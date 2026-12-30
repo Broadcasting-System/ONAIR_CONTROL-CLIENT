@@ -2,14 +2,15 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
-import { ChevronLeft, Router } from "lucide-react";
+import { BellRing, ChevronLeft, Eraser, Monitor, Router } from "lucide-react";
 
 import GroupPicker, { type GroupPickerItem } from "@/components/time/GroupPicker";
 import LiveBellStatus from "@/components/time/LiveBellStatus";
 import DaySelector from "@/components/time/DaySelector";
 import BellTimeline from "@/components/time/BellTimeline";
 import BellEditor from "@/components/time/BellEditor";
-import { ApplyButtons, CopyDaysButton, MoreMenu, TimeConfirm } from "@/components/time/TimeToolbar";
+import ConfirmModal from "@/components/common/ConfirmModal";
+import { ApplyButtons, CopyDaysButton, MoreMenu } from "@/components/time/TimeToolbar";
 import { buildSections, samePair, sortBells, upcomingBells } from "@/components/time/bellUtils";
 import SchedulerPanel from "@/components/time/SchedulerPanel";
 import EnergyPanel from "@/components/time/EnergyPanel";
@@ -119,7 +120,7 @@ export default function TimePage() {
   } = useTimeGroups();
 
   const { files, fetchFiles } = useFiles();
-  const { isAdmin, isSuperadmin } = useMe();
+  const { isAdmin } = useMe();
   const { names: speakerNames } = useSpeakerMatrix();
   const sections = useMemo(() => buildSections(speakerNames), [speakerNames]);
   const [tab, setTab] = useTabParam(TIME_TAB_KEYS, "table");
@@ -256,8 +257,6 @@ export default function TimePage() {
       <BellEditor
         key={editorKey}
         bell={editingBell}
-        sections={sections}
-        testSpeaker={isSuperadmin}
         audioFiles={audioFiles}
         initialDays={initialDays}
         onSave={handleSave}
@@ -412,28 +411,31 @@ export default function TimePage() {
           document.body,
         )}
 
-      <TimeConfirm
-        open={resetOpen}
+      <ConfirmModal
+        isOpen={resetOpen}
+        icon={Eraser}
         title="이 요일 비우기"
         message={`${thisName} ${DAY_LABEL[activeDay]} 시보 ${bells.length}개를 모두 지워요. 적용하기를 눌러야 서버에도 반영돼요.`}
         confirmText="비우기"
-        danger
         onClose={() => setResetOpen(false)}
         onConfirm={() => {
           resetBells();
           setSelectedId(null);
         }}
       />
-      <TimeConfirm
-        open={!!pcConfirm}
+      <ConfirmModal
+        isOpen={!!pcConfirm}
+        flow={{ from: { icon: Router, label: "장비" }, to: { icon: Monitor, label: "PC" } }}
         title="PC로 바꿀까요?"
         message={`장비로 울리던 시보 ${toPc.reduce((n, d) => n + d.count, 0)}개가 PC로 바뀌어요.\n${toPc.map((d) => `${DAY_LABEL[d.day]} ${d.count}개`).join(" · ")}`}
         confirmText="PC로 바꾸기"
         onClose={() => setPcConfirm(null)}
         onConfirm={() => pcConfirm && askLive(pcConfirm.activate)}
       />
-      <TimeConfirm
-        open={liveConfirm}
+      <ConfirmModal
+        isOpen={liveConfirm}
+        icon={BellRing}
+        isDestructive={false}
         title="이 시간표로 울릴까요?"
         message={
           (liveName ? `지금 울리는 ${liveName} 대신 ${thisName} 시간표로 울려요.` : `${thisName} 시간표로 울려요.`) +

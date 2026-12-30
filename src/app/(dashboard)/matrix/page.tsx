@@ -1,5 +1,6 @@
 "use client";
 
+import { MonitorUp } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import SectionHeader from "@/components/common/SectionHeader";
@@ -218,6 +219,8 @@ export default function VideoMatrixPage() {
           if (confirmAll) routeAll(confirmAll.no);
           setConfirmAll(null);
         }}
+        icon={MonitorUp}
+        isDestructive={false}
         title="전체 화면 전환"
         message={`입력 '${confirmAll?.name ?? ""}'`}
         confirmText="전환"

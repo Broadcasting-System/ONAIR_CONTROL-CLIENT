@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useMemo } from "react";
 import { qrSvg } from "@/lib/qrSvg";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Laptop, Loader2, Monitor, Plus, Smartphone, Tablet, X } from "lucide-react";
+import { Laptop, Loader2, Monitor, Plus, Smartphone, Tablet, Unplug, X } from "lucide-react";
 import Portal from "@/components/common/Portal";
 import ConfirmModal from "@/components/common/ConfirmModal";
 import NeonButton from "@/components/common/NeonButton";
@@ -241,6 +241,7 @@ export default function MyDevicesModal({ onClose }: { onClose: () => void }) {
           if (removing) remove.mutate(removing.id);
           setRemoving(null);
         }}
+        icon={Unplug}
         title="기기 끊기"
         message={`${removing?.name ?? "이 기기"}에서는 더 이상 ONAIR에 들어올 수 없어요`}
         confirmText="끊기"
@@ -308,6 +309,7 @@ export function MemberDevicesModal({
           if (removing) remove.mutate(removing.id);
           setRemoving(null);
         }}
+        icon={Unplug}
         title="기기 끊기"
         message={`${name} 님의 ${removing?.name ?? "기기"}에서는 더 이상 ONAIR에 들어올 수 없어요`}
         confirmText="끊기"

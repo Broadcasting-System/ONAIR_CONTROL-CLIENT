@@ -2,12 +2,12 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, Loader2, RefreshCw } from "lucide-react";
+import { ExternalLink, Loader2, RefreshCw, Unlink } from "lucide-react";
 import EmptyState from "@/components/common/EmptyState";
 import NeonButton from "@/components/common/NeonButton";
 import Select from "@/components/common/Select";
 import { toast } from "@/components/common/Toast";
-import { TimeConfirm } from "@/components/time/TimeToolbar";
+import ConfirmModal from "@/components/common/ConfirmModal";
 import { StatusDot, adminPanel } from "@/components/devices/adminUi";
 import { useMe } from "@/hooks/useMe";
 import { cloudflareApi } from "@/lib/cloudflareApi";
@@ -168,13 +168,13 @@ function useConfirmRun(invalidate: string[][]) {
     onError: (e) => toast.error(errText(e)),
   });
   const modal = (
-    <TimeConfirm
-      open={!!confirm}
+    <ConfirmModal
+      isOpen={!!confirm}
       onClose={() => setConfirm(null)}
+      icon={Unlink}
       title={confirm?.title ?? ""}
       message={confirm?.message ?? ""}
       confirmText={confirm?.confirmText ?? "확인"}
-      danger
       onConfirm={() => {
         if (confirm) act.mutate(confirm);
       }}

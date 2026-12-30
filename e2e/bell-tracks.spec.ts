@@ -99,4 +99,7 @@ test("폰에서도 넘치지 않는다", async ({ page }) => {
   await row(page, "077 7교시 음원").click();
   await shot(page, "8-phone-detail");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  // 상세 창의 맨 아래 버튼이 아래 메뉴에 가리지 않는다
+  await page.getByRole("button", { name: "이름 바꾸기" }).locator("visible=true").click();
+  await expect(page.getByRole("dialog", { name: "이름 바꾸기" })).toBeVisible();
 });

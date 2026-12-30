@@ -344,3 +344,23 @@
     }
   }
 }
+
+/* 확인 창 그림의 화살표 — 왼쪽에서 오른쪽으로 흐른다 */
+.modal-flow {
+  animation: modalFlow 1.3s ease-in-out infinite;
+}
+@keyframes modalFlow {
+  0%,
+  70%,
+  100% {
+    opacity: 0.25;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal-flow {
+    animation: none;
+  }
+}

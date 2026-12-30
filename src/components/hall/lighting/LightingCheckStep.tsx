@@ -162,6 +162,7 @@ export default function LightingCheckStep({
             throw e;
           }
         }}
+        icon={PowerOff}
         title="이 공간 조명 끄기"
         message={`${hallName}의 조명 연결·목록·장면이 모두 사라져요`}
         confirmText="조명 끄기"

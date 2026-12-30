@@ -3,24 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- 썸네일·슬라이드는 서버가 주는 임의 주소 */
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import {
-  ChevronLeft,
-  ChevronRight,
-  FileText,
-  Film,
-  Image as ImageIcon,
-  BellRing,
-  Music,
-  Pause,
-  Pencil,
-  Play,
-  Presentation,
-  Search,
-  Send,
-  Trash2,
-  Upload,
-  X,
-} from "lucide-react";
+import { BellRing, ChevronLeft, ChevronRight, FileText, Film, Image as ImageIcon, Music, Pause, Pencil, Play, Presentation, Search, Send, Trash2, Upload, X } from "lucide-react";
 import EmptyState from "@/components/common/EmptyState";
 import NeonButton from "@/components/common/NeonButton";
 import SectionHeader from "@/components/common/SectionHeader";
@@ -629,7 +612,7 @@ export default function FileLibrary() {
 
       {/* 폰 — 상세는 아래에서 올라오는 판 */}
       {selected && !isBell && (
-        <div className="fixed inset-x-0 bottom-0 z-40 max-h-[85dvh] overflow-auto rounded-t-[22px] border-t border-white/10 bg-[#121214] p-3 shadow-[0_-20px_40px_rgba(0,0,0,0.6)] md:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-40 max-h-[85dvh] overflow-auto rounded-t-[22px] border-t border-white/10 bg-[#121214] p-3 pb-[calc(76px+env(safe-area-inset-bottom))] shadow-[0_-20px_40px_rgba(0,0,0,0.6)] md:hidden">
           {detail(() => setSelId(null))}
         </div>
       )}
@@ -648,7 +631,6 @@ export default function FileLibrary() {
           isOpen
           onClose={() => setRenaming(null)}
           title="이름 바꾸기"
-          icon={<Pencil size={18} className="text-red-500" />}
           initialValue={renaming.fileName}
           confirmText="바꾸기"
           onConfirm={async (name) => {
@@ -665,6 +647,7 @@ export default function FileLibrary() {
             if (selId === deleting.id) setSelId(null);
             setDeleting(null);
           }}
+          icon={Trash2}
           title="파일 지우기"
           message={`'${deleting.fileName}'\n되돌릴 수 없어요`}
           confirmText="지우기"

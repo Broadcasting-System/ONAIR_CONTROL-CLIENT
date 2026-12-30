@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Popover as P } from "radix-ui";
-import { ChevronRight, Crown, Download, KeyRound, Mail, MoreHorizontal, Search, Send, Smartphone, UserPlus, X } from "lucide-react";
+import { ChevronRight, Crown, Download, GraduationCap, KeyRound, Mail, MoreHorizontal, Search, Send, Smartphone, Trash2, type LucideIcon, Unplug, UserPlus, UserX, X } from "lucide-react";
 import EmptyState from "@/components/common/EmptyState";
 import Portal from "@/components/common/Portal";
 import InputModal from "@/components/common/InputModal";
@@ -15,7 +15,7 @@ import NeonButton from "@/components/common/NeonButton";
 import { DeviceIcon } from "@/components/devices/MyDevicesModal";
 import { ASSIGNABLE } from "@/components/devices/roleStyle";
 import { Notice } from "@/components/hall/HallControls";
-import { TimeConfirm } from "@/components/time/TimeToolbar";
+import ConfirmModal from "@/components/common/ConfirmModal";
 import { useMe } from "@/hooks/useMe";
 import { usePersistentState } from "@/hooks/usePersistentState";
 import { downloadMembersCsv, mailApi, memberApi } from "@/lib/memberApi";
@@ -781,7 +781,7 @@ const profileOf = (m: Member, meId: string | null | undefined): ProfileTarget =>
   photoUrl: m.photoUrl ?? "",
 });
 
-type Confirm = { title: string; message: string; confirmText: string; done: string; danger?: boolean; run: () => Promise<unknown> } | null;
+type Confirm = { title: string; message: string; confirmText: string; done: string; danger?: boolean; icon: LucideIcon; run: () => Promise<unknown> } | null;
 
 /** 관리 › 부원 — 초대(QR·코드), 승인 대기, 부원 목록·자세히 (부장 이상) */
 export default function MembersPanel() {
@@ -895,6 +895,7 @@ export default function MembersPanel() {
     );
     if (!before.length) return setRole(m, "lead");
     setConfirm({
+      icon: Crown,
       title: "부장 임명",
       message: `${m.cohort}기 ${m.name} 님을 부장으로 임명할까요?\n${before.map((o) => `${o.cohort}기 ${o.name}`).join(", ")} 님은 부원이 되고 부장 표시는 남아요.`,
       confirmText: "임명",
@@ -949,6 +950,7 @@ export default function MembersPanel() {
       inviting={invite.isPending}
       onRemoveDevice={(d) =>
         setConfirm({
+          icon: Unplug,
           title: "기기 끊기",
           message: `${m.name} 님의 ${d.name}에서는 더 이상 ONAIR에 들어올 수 없어요.`,
           confirmText: "끊기",
@@ -959,6 +961,7 @@ export default function MembersPanel() {
       }
       onGraduate={() =>
         setConfirm({
+          icon: GraduationCap,
           title: "졸업 처리",
           message: `${m.name} 님을 졸업 처리할까요?\n보기만 할 수 있게 돼요.`,
           confirmText: "졸업 처리",
@@ -968,6 +971,7 @@ export default function MembersPanel() {
       }
       onRevoke={() =>
         setConfirm({
+          icon: UserX,
           title: "부원 퇴출",
           message: `${m.name} 님을 퇴출할까요?\n되돌릴 수 없어요.`,
           confirmText: "퇴출",
@@ -978,6 +982,7 @@ export default function MembersPanel() {
       }
       onDeleteRoster={() =>
         setConfirm({
+          icon: Trash2,
           title: "명단에서 지우기",
           message: `${m.cohort}기 ${m.name} 님을 명단에서 지울까요?\n직함·소개도 함께 지워져요.`,
           confirmText: "지우기",
@@ -1061,6 +1066,7 @@ export default function MembersPanel() {
                     onApprove={(role) => run(() => memberApi.approve(m.id, role), `${m.name} 님을 승인했어요`)}
                     onReject={() =>
                       setConfirm({
+                        icon: UserX,
                         title: "등록 거절",
                         message: `${m.cohort}기 ${m.name} 님의 등록을 거절할까요?\n되돌릴 수 없어요.`,
                         confirmText: "거절",
@@ -1171,12 +1177,13 @@ export default function MembersPanel() {
         />
       )}
 
-      <TimeConfirm
-        open={!!confirm}
+      <ConfirmModal
+        isOpen={!!confirm}
         title={confirm?.title ?? ""}
         message={confirm?.message ?? ""}
         confirmText={confirm?.confirmText ?? "확인"}
-        danger={confirm?.danger}
+        icon={confirm?.icon}
+        isDestructive={!!confirm?.danger}
         onClose={() => setConfirm(null)}
         onConfirm={() => {
           if (confirm) run(confirm.run, confirm.done);

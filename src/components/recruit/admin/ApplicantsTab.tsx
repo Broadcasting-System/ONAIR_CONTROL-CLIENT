@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Link2, Maximize2, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, Link2, Maximize2, Search, Trash2, UserX } from "lucide-react";
 import ConfirmModal from "@/components/common/ConfirmModal";
 import { toast } from "@/components/common/Toast";
 import { AdminTop } from "@/components/recruit/admin/common";
@@ -249,6 +249,7 @@ export default function ApplicantsTab({
           isOpen={ask === "cancel"}
           onClose={() => setAsk(null)}
           onConfirm={() => remove(false)}
+          icon={UserX}
           title="지원 취소 처리"
           message={`${cur.name} ${cur.studentId} 지원을 취소로 처리할까요?`}
           confirmText="취소 처리"
@@ -313,6 +314,7 @@ export default function ApplicantsTab({
           isOpen={ask === "purge"}
           onClose={() => setAsk(null)}
           onConfirm={() => remove(true)}
+          icon={Trash2}
           title="지원서 지우기"
           message={`${cur.name} ${cur.studentId} 지원서와 면접 기록을 지울까요? 되돌릴 수 없어요.`}
           confirmText="지우기"

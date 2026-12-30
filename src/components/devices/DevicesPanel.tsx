@@ -1,13 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Laptop, Monitor, Smartphone } from "lucide-react";
+import { Laptop, Monitor, Smartphone, Trash2 } from "lucide-react";
 import InputModal from "@/components/common/InputModal";
 import EmptyState from "@/components/common/EmptyState";
 import NeonButton from "@/components/common/NeonButton";
 import Select from "@/components/common/Select";
 import { toast } from "@/components/common/Toast";
-import { TimeConfirm } from "@/components/time/TimeToolbar";
+import ConfirmModal from "@/components/common/ConfirmModal";
 import { RowMenu, StatusDot, adminField, adminPanel, chipCls } from "@/components/devices/adminUi";
 import { useMe } from "@/hooks/useMe";
 import { del, put, request, seg, HttpError } from "@/lib/http";
@@ -329,12 +329,12 @@ export default function DevicesPanel({ onDenied }: { onDenied: () => void }) {
           setRenaming(null);
         }}
       />
-      <TimeConfirm
-        open={!!removing}
+      <ConfirmModal
+        isOpen={!!removing}
+        icon={Trash2}
         title="기기 지우기"
         message={removing ? `${removing.label || removing.name} (${removing.ip})\n지우면 이 IP 는 보기 권한으로 돌아가요.` : ""}
         confirmText="지우기"
-        danger
         onClose={() => setRemoving(null)}
         onConfirm={() => removing && remove(removing)}
       />

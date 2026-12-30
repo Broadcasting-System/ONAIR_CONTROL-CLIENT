@@ -1,12 +1,12 @@
 "use client";
 
 import { useMemo, useRef, useState, type ReactNode } from "react";
-import { AlertTriangle, Loader2, Music, Pause, Pencil, Play, Plus, RefreshCw, Trash2, Unplug, X } from "lucide-react";
+import { AlertTriangle, Loader2, Monitor, Music, Pause, Pencil, Play, Plus, RefreshCw, Router, Trash2, Unplug, X } from "lucide-react";
 import ConfirmModal from "@/components/common/ConfirmModal";
 import EmptyState from "@/components/common/EmptyState";
 import InputModal from "@/components/common/InputModal";
 import NeonButton from "@/components/common/NeonButton";
-import Portal from "@/components/common/Portal";
+import ModalShell from "@/components/common/ModalShell";
 import { toast } from "@/components/common/Toast";
 import type { DeviceTracksInfo, ManagedTrack } from "@/constants/deviceBell";
 import { trackAudioUrl, useBellTracks } from "@/hooks/useBellTracks";
@@ -92,76 +92,61 @@ function AddModal({ taken, onClose, onAdd }: { taken: Map<string, string>; onClo
   const clash = taken.get(no.padStart(3, "0"));
   const ok = !!file && !!name.trim() && Number.isInteger(n) && n >= 1 && n <= 255 && !clash;
   return (
-    <Portal>
-      <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-        <div className="absolute inset-0" onClick={onClose} />
-        <form
-          role="dialog"
-          aria-label="시보 음원 넣기"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (!ok || sending) return;
-            setSending(true);
-            if (await onAdd(no, name.trim(), file)) onClose();
-            else setSending(false);
-          }}
-          className="relative z-10 w-full max-w-[460px] overflow-hidden rounded-2xl border border-white/10 bg-[#1C1C1C] shadow-2xl"
+    <ModalShell
+      title="시보 음원 넣기"
+      onClose={onClose}
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!ok || sending) return;
+        setSending(true);
+        if (await onAdd(no, name.trim(), file)) onClose();
+        else setSending(false);
+      }}
+    >
+      <div className="mt-6 flex flex-col gap-4">
+        <button
+          type="button"
+          onClick={() => input.current?.click()}
+          className="flex h-14 items-center gap-3 rounded-xl border border-white/10 bg-black/30 px-4 text-left font-pretendard text-[15px] hover:border-white/25"
         >
-          <div className="flex items-center justify-between border-b border-white/10 bg-white/5 px-6 py-4">
-            <h2 className="flex items-center gap-2 text-lg font-semibold text-white">
-              <Plus size={18} className="text-red-500" />
-              시보 음원 넣기
-            </h2>
-            <button type="button" aria-label="닫기" onClick={onClose} className="rounded-full p-1 text-white/50 transition-colors hover:bg-white/10 hover:text-white">
-              <X size={20} />
-            </button>
-          </div>
-          <div className="flex flex-col gap-4 p-6">
-            <button
-              type="button"
-              onClick={() => input.current?.click()}
-              className="flex h-14 items-center gap-3 rounded-xl border border-white/10 bg-[#141414] px-4 text-left font-pretendard text-[15px] hover:border-white/25"
-            >
-              <Music size={17} className="shrink-0 text-white/50" />
-              <span className={cn("min-w-0 flex-1 truncate", !file && "text-white/45")}>{file?.name ?? "소리 파일 고르기"}</span>
-            </button>
-            <input
-              ref={input}
-              type="file"
-              accept={ACCEPT}
-              className="hidden"
-              data-testid="track-file"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                e.target.value = "";
-                if (!f) return;
-                setFile(f);
-                if (!name) setName(f.name.normalize("NFC").replace(/\.[^.]+$/, "").replace(/^\d{1,3}[_ .-]+/, "").slice(0, 40));
-              }}
-            />
-            <div className="flex gap-3">
-              <label className="flex w-24 flex-col gap-1.5 font-mbc text-[13px] text-white/55">
-                번호
-                <input value={no} onChange={(e) => setNo(e.target.value.replace(/\D/g, "").slice(0, 3))} inputMode="numeric" className={cn(FIELD, "font-orbitron", clash && "border-[#FF3B3B]/70")} />
-              </label>
-              <label className="flex min-w-0 flex-1 flex-col gap-1.5 font-mbc text-[13px] text-white/55">
-                이름
-                <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} className={FIELD} />
-              </label>
-            </div>
-            {clash && <p className="font-pretendard text-[13px] text-[#ff8a8a]">이미 있는 번호예요: {clash}</p>}
-            <div className="mt-3 flex gap-3">
-              <NeonButton type="button" tone="white" size="lg" onClick={onClose} className="flex-1">
-                취소
-              </NeonButton>
-              <NeonButton type="submit" size="lg" disabled={!ok || sending} className="flex-1">
-                {sending ? "올리는 중" : "넣기"}
-              </NeonButton>
-            </div>
-          </div>
-        </form>
+          <Music size={17} className="shrink-0 text-white/50" />
+          <span className={cn("min-w-0 flex-1 truncate", !file && "text-white/45")}>{file?.name ?? "소리 파일 고르기"}</span>
+        </button>
+        <input
+          ref={input}
+          type="file"
+          accept={ACCEPT}
+          className="hidden"
+          data-testid="track-file"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.target.value = "";
+            if (!f) return;
+            setFile(f);
+            if (!name) setName(f.name.normalize("NFC").replace(/\.[^.]+$/, "").replace(/^\d{1,3}[_ .-]+/, "").slice(0, 40));
+          }}
+        />
+        <div className="flex gap-3">
+          <label className="flex w-24 flex-col gap-1.5 font-mbc text-[13px] text-white/55">
+            번호
+            <input value={no} onChange={(e) => setNo(e.target.value.replace(/\D/g, "").slice(0, 3))} inputMode="numeric" className={cn(FIELD, "font-orbitron", clash && "border-[#FF3B3B]/70")} />
+          </label>
+          <label className="flex min-w-0 flex-1 flex-col gap-1.5 font-mbc text-[13px] text-white/55">
+            이름
+            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} className={FIELD} />
+          </label>
+        </div>
+        {clash && <p className="font-pretendard text-[13px] text-[#ff8a8a]">이미 있는 번호예요: {clash}</p>}
+        <div className="mt-3 flex gap-2.5">
+          <NeonButton type="button" tone="white" onClick={onClose} className="flex-1">
+            취소
+          </NeonButton>
+          <NeonButton type="submit" disabled={!ok || sending} className="flex-1">
+            {sending ? "올리는 중" : "넣기"}
+          </NeonButton>
+        </div>
       </div>
-    </Portal>
+    </ModalShell>
   );
 }
 
@@ -293,7 +278,7 @@ export default function BellTracks({ q }: { q: string }) {
       </div>
 
       {selected && (
-        <div className="fixed inset-x-0 bottom-0 z-40 max-h-[85dvh] overflow-auto rounded-t-[22px] border-t border-white/10 bg-[#121214] p-3 shadow-[0_-20px_40px_rgba(0,0,0,0.6)] md:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-40 max-h-[85dvh] overflow-auto rounded-t-[22px] border-t border-white/10 bg-[#121214] p-3 pb-[calc(76px+env(safe-area-inset-bottom))] shadow-[0_-20px_40px_rgba(0,0,0,0.6)] md:hidden">
           {detail(() => setSelNo(null))}
         </div>
       )}
@@ -316,8 +301,9 @@ export default function BellTracks({ q }: { q: string }) {
           isOpen
           onClose={() => setAsking(false)}
           onConfirm={async () => void (await lib.importAll())}
-          title="장비에서 불러오기"
-          message={"장비 USB를 잠깐 켜서 음원을 받아 와요.\n받는 동안에는 장비 종이 안 울릴 수 있어요."}
+          flow={{ from: { icon: Router, label: "장비" }, to: { icon: Monitor, label: "ONAIR" } }}
+          title="음원을 불러올까요?"
+          message="받는 동안 장비 종이 안 울릴 수 있어요"
           confirmText="불러오기"
           isDestructive={false}
         />
@@ -327,6 +313,7 @@ export default function BellTracks({ q }: { q: string }) {
           isOpen
           onClose={() => setReplacing(null)}
           onConfirm={async () => void (await lib.replace(replacing.t.no, replacing.file))}
+          icon={Music}
           title="소리 바꾸기"
           message={`${replacing.t.no} ${replacing.t.name}\n${replacing.file.name}${replacing.t.uses ? `\n시보 ${replacing.t.uses}개가 이 소리로 울려요` : ""}`}
           confirmText="바꾸기"
@@ -338,7 +325,6 @@ export default function BellTracks({ q }: { q: string }) {
           isOpen
           onClose={() => setRenaming(null)}
           title="이름 바꾸기"
-          icon={<Pencil size={18} className="text-red-500" />}
           initialValue={renaming.name}
           confirmText="바꾸기"
           onConfirm={async (name) => {
@@ -353,6 +339,7 @@ export default function BellTracks({ q }: { q: string }) {
           onConfirm={async () => {
             if (await lib.remove(deleting.no)) setSelNo(null);
           }}
+          icon={Trash2}
           title="시보 음원 지우기"
           message={`${deleting.no} ${deleting.name}\n장비에서도 지워져요`}
           confirmText="지우기"

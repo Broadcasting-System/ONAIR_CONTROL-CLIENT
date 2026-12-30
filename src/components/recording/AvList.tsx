@@ -516,7 +516,6 @@ export default function AvList({
           isOpen
           onClose={() => setRenaming(null)}
           title="이름 바꾸기"
-          icon={<Pencil size={18} className="text-red-500" />}
           initialValue={renaming.label}
           confirmText="바꾸기"
           onConfirm={async (label) => onRename(renaming, label.trim())}
@@ -533,6 +532,7 @@ export default function AvList({
             onRemove(deleting);
             setDeleting(null);
           }}
+          icon={Trash2}
           title={`${deleting.kindName} 지우기`}
           message={`'${deleting.label || "이름 없음"}'\n되돌릴 수 없어요`}
           confirmText="지우기"
