@@ -24,6 +24,8 @@ interface BellTimelineProps {
   adding: boolean;
   /** 서버에 닿지 않아 시간표를 못 불러옴 */
   down?: boolean;
+  /** 아직 불러오는 중 — 시보가 없다고 쓰지 않는다 */
+  loading?: boolean;
   onSelect: (id: string) => void;
   onAdd: () => void;
   className?: string;
@@ -49,6 +51,7 @@ export default function BellTimeline({
   scrollKey,
   adding,
   down,
+  loading,
   onSelect,
   onAdd,
   className,
@@ -71,7 +74,7 @@ export default function BellTimeline({
     <div className={cn("relative flex min-h-0 flex-col rounded-[20px] border border-white/[0.08] bg-[rgba(8,8,10,0.55)]", className)}>
       <div ref={scrollRef} className="relative min-h-0 flex-1 overflow-y-auto pb-[64px] pr-2 pt-2.5 [scrollbar-width:thin]">
         {rows.length === 0 ? (
-          <EmptyState>{down ? SERVER_DOWN : "이 요일은 시보가 없어요"}</EmptyState>
+          !loading && <EmptyState>{down ? SERVER_DOWN : "이 요일은 시보가 없어요"}</EmptyState>
         ) : (
           <div data-tour="time.bells" className="relative">
             <span className="pointer-events-none absolute bottom-[22px] left-[78px] top-[22px] w-[2px] bg-white/[0.08] md:left-[88px]" />

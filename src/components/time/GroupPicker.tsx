@@ -26,13 +26,15 @@ interface GroupPickerProps {
   right?: ReactNode;
   /** 고른 탭과 이어진 상자 안 내용 */
   children?: ReactNode;
+  /** 상자를 덮는 것 (LoadingVeil) */
+  veil?: ReactNode;
   className?: string;
 }
 
 const NAME_MAX = 20;
 
 /** 시보 그룹 고르기 — 위가 둥근 폴더 탭. 고른 탭은 아래 상자와 이어진다. */
-export default function GroupPicker({ groups, activeId, liveId, onSelect, onRename, right, children, className }: GroupPickerProps) {
+export default function GroupPicker({ groups, activeId, liveId, onSelect, onRename, right, children, veil, className }: GroupPickerProps) {
   const active = groups.find((g) => g.id === activeId) ?? groups[0];
   const firstActive = groups[0]?.id === activeId;
 
@@ -92,11 +94,12 @@ export default function GroupPicker({ groups, activeId, liveId, onSelect, onRena
       </div>
       <div
         className={cn(
-          "flex min-h-0 flex-1 flex-col rounded-[20px] border border-white/[0.16] bg-[#141418]/[0.92] p-2.5 md:p-3.5",
+          "relative flex min-h-0 flex-1 flex-col rounded-[20px] border border-white/[0.16] bg-[#141418]/[0.92] p-2.5 md:p-3.5",
           firstActive && "rounded-tl-none",
         )}
       >
         {children}
+        {veil}
       </div>
     </div>
   );

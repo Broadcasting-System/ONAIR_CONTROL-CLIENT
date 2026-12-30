@@ -160,6 +160,7 @@ export default function BellEditor({ bell, audioFiles, initialDays, onSave, onDe
           tour="time.editor.time"
           value={time}
           onChange={setTime}
+          startNow
           aria-label="울릴 시간"
           className="h-11 w-full border-white/10 bg-[#0c0d0f] font-orbitron text-[15px] font-semibold sm:w-[150px] md:h-10"
         />
