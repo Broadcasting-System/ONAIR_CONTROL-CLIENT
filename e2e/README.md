@@ -13,6 +13,7 @@ ONAIR_SERVER_DIR=../onair-server npm run e2e
 
 ## 시험 파일
 - `bell-save.spec.ts` 시보 저장·붙여넣기·적용하기
+- `bell-tracks.spec.ts` 시보 음원 불러오기·넣기·바꾸기·지우기, 시보에서 고르기 (가짜 장비의 USB 저장소)
 - `flows.spec.ts` 스피커·TTS·현수막·파일·특별 시간표를 끝까지 (가짜 장비에 도착한 것까지)
 - `failures.spec.ts` 서버가 꺼졌거나 실패로 답할 때 화면이 사실대로 말하는지
 - `pages.spec.ts` 모든 화면을 PC·폰 크기로 열어 오류·넘침 확인

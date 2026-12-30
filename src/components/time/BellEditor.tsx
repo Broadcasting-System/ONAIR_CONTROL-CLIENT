@@ -68,17 +68,25 @@ export default function BellEditor({ bell, sections, testSpeaker, audioFiles, in
     setPreviewing("idle");
   };
 
-  // 서버가 방송과 똑같이 정규화·볼륨을 적용한 음원을 이 기기에서만 튼다 (스피커는 안 켠다)
+  // PC 는 서버가 방송과 똑같이 정규화·볼륨을 적용한 음원, 장비는 서버에 받아 둔 장비 음원을 이 기기에서만 튼다 (스피커는 안 켠다)
   const togglePreview = () => {
     if (previewing !== "idle") return stopPreview();
     const a = new Audio(
-      `${getApiBase()}/time/preview?audioFile=${encodeURIComponent(audioKey(audioFile))}&volume=${volume}`,
+      isDevice
+        ? `${getApiBase()}/time/device/tracks/${deviceTrack}/audio`
+        : `${getApiBase()}/time/preview?audioFile=${encodeURIComponent(audioKey(audioFile))}&volume=${volume}`,
     );
     previewRef.current = a;
     setPreviewing("loading");
     a.onplaying = () => previewRef.current === a && setPreviewing("playing");
-    a.onended = a.onerror = () => previewRef.current === a && stopPreview();
-    a.play().catch(() => previewRef.current === a && stopPreview());
+    a.onended = () => previewRef.current === a && stopPreview();
+    const fail = () => {
+      if (previewRef.current !== a) return;
+      stopPreview();
+      toast.error(isDevice ? "아직 소리를 받지 못한 음원이에요" : "미리 듣지 못했어요");
+    };
+    a.onerror = fail;
+    a.play().catch(fail);
   };
 
   // 다른 시보로 바꾸거나 창을 닫으면 미리 듣기를 멈춘다
@@ -126,6 +134,35 @@ export default function BellEditor({ bell, sections, testSpeaker, audioFiles, in
     );
   };
 
+  // 장비에서 지워진 음원을 쓰는 옛 시보 — 비어 보이지 않게 번호라도 보여 준다
+  const trackOptions =
+    deviceTrack && device.tracks.length > 0 && !device.tracks.some((t) => t.no === deviceTrack)
+      ? [{ no: deviceTrack, name: "장비에 없음" }, ...device.tracks]
+      : device.tracks;
+
+  const previewButton = (disabled: boolean) => (
+    <button
+      type="button"
+      data-tour="time.editor.preview"
+      onClick={togglePreview}
+      disabled={disabled}
+      aria-label={previewing === "idle" ? "미리 듣기" : "멈추기"}
+      title={previewing === "idle" ? "미리 듣기" : "멈추기"}
+      className={cn(
+        "flex h-11 w-11 shrink-0 items-center justify-center rounded-[11px] border transition-colors disabled:cursor-not-allowed disabled:opacity-35 md:h-10 md:w-10",
+        previewing !== "idle" ? "border-white bg-white text-[#0b0b0d]" : "border-white/[0.12] text-white/70 hover:text-white",
+      )}
+    >
+      {previewing === "loading" ? (
+        <Loader2 size={14} className="animate-spin" />
+      ) : previewing === "playing" ? (
+        <Square size={11} fill="currentColor" />
+      ) : (
+        <Play size={12} fill="currentColor" />
+      )}
+    </button>
+  );
+
   const pct = ((volume - VOLUME_MIN) / (VOLUME_MAX - VOLUME_MIN)) * 100;
 
   return (
@@ -154,7 +191,7 @@ export default function BellEditor({ bell, sections, testSpeaker, audioFiles, in
               role="radio"
               aria-checked={ringBy === value}
               onClick={() => {
-                if (value === "device") stopPreview();
+                stopPreview();
                 setRingBy(value);
               }}
               className={cn(
@@ -201,15 +238,19 @@ export default function BellEditor({ bell, sections, testSpeaker, audioFiles, in
       </div>
 
       {isDevice ? (
-        <div className="relative w-full min-w-0">
+        <div className="flex items-center gap-2">
+        <div className="relative min-w-0 flex-1">
           <Music size={13} className="pointer-events-none absolute left-3 top-1/2 z-[1] -translate-y-1/2 text-white/40" />
           <Select
             tour="time.editor.device-track"
             value={deviceTrack}
-            onChange={setDeviceTrack}
+            onChange={(v) => {
+              stopPreview();
+              setDeviceTrack(v);
+            }}
             placeholder="음원 고르기"
             aria-label="장비 음원"
-            options={device.tracks.map((t) => ({
+            options={trackOptions.map((t) => ({
               value: t.no,
               textValue: `${t.no} ${t.name}`,
               label: (
@@ -221,6 +262,8 @@ export default function BellEditor({ bell, sections, testSpeaker, audioFiles, in
             }))}
             className="h-11 w-full rounded-xl border-white/10 bg-[#0c0d0f] pl-8 pr-3 text-[14px] md:h-10"
           />
+        </div>
+        {previewButton(!deviceTrack)}
         </div>
       ) : (
       <div className="flex flex-wrap items-center gap-2">
@@ -240,26 +283,7 @@ export default function BellEditor({ bell, sections, testSpeaker, audioFiles, in
             className="h-11 w-full rounded-xl border-white/10 bg-[#0c0d0f] pl-8 pr-3 text-[14px] md:h-10"
           />
         </div>
-        <button
-          type="button"
-          data-tour="time.editor.preview"
-          onClick={togglePreview}
-          disabled={!audioFile || audioFile === "none"}
-          aria-label={previewing === "idle" ? "미리 듣기" : "멈추기"}
-          title={previewing === "idle" ? "미리 듣기" : "멈추기"}
-          className={cn(
-            "flex h-11 w-11 shrink-0 items-center justify-center rounded-[11px] border transition-colors disabled:cursor-not-allowed disabled:opacity-35 md:h-10 md:w-10",
-            previewing !== "idle" ? "border-white bg-white text-[#0b0b0d]" : "border-white/[0.12] text-white/70 hover:text-white",
-          )}
-        >
-          {previewing === "loading" ? (
-            <Loader2 size={14} className="animate-spin" />
-          ) : previewing === "playing" ? (
-            <Square size={11} fill="currentColor" />
-          ) : (
-            <Play size={12} fill="currentColor" />
-          )}
-        </button>
+        {previewButton(!audioFile || audioFile === "none")}
         <div data-tour="time.editor.volume" className="flex min-w-0 flex-1 items-center gap-2.5 sm:ml-1.5 sm:w-[160px] sm:flex-none">
           <input
             type="range"

@@ -9,6 +9,7 @@ import {
   FileText,
   Film,
   Image as ImageIcon,
+  BellRing,
   Music,
   Pause,
   Pencil,
@@ -37,6 +38,8 @@ import { request } from "@/lib/http";
 import { cn } from "@/lib/utils";
 import type { FileType, UploadedFile } from "@/types/file";
 import { channelName } from "@/constants/channels";
+import { AudioDetail, Waveform, fmtDur, fmtSize, useAudio } from "./audio";
+import BellTracks from "./BellTracks";
 
 /** 파일 — 종류마다 모양이 다른 카드(영상 ▶·사진 액자·PDF/PPT 겹친 종이·음원 파형) + 오른쪽 상세.
  *  카드를 누르면 상세(미리보기·쓰는 곳·송출·이름 바꾸기·지우기). 어디서든 끌어다 놓으면 올라간다. */
@@ -85,14 +88,6 @@ const typeOfUpload = (name: string): FileType | null => {
   return (Object.keys(EXT) as FileType[]).find((t) => EXT[t].some((e) => n.endsWith(e))) ?? null;
 };
 
-const fmtSize = (b: number) =>
-  !b ? "" : b >= 1e9 ? `${(b / 1e9).toFixed(1)}GB` : b >= 1e6 ? `${Math.round(b / 1e6)}MB` : b >= 1e3 ? `${Math.round(b / 1e3)}KB` : `${b}B`;
-const fmtDur = (s?: number) => {
-  if (!s || !isFinite(s)) return "";
-  const t = Math.round(s);
-  const p = (n: number) => String(n).padStart(2, "0");
-  return t >= 3600 ? `${Math.floor(t / 3600)}:${p(Math.floor((t % 3600) / 60))}:${p(t % 60)}` : `${Math.floor(t / 60)}:${p(t % 60)}`;
-};
 const fmtDate = (iso: string) => {
   const d = new Date(iso);
   return isNaN(d.getTime()) ? "" : `${d.getMonth() + 1}/${d.getDate()}`;
@@ -182,45 +177,6 @@ function UseBadge({ use }: { use?: Use }) {
   );
 }
 
-// ---------------------------------------------------------------- 음원 한 번에 하나
-
-let playing: HTMLAudioElement | null = null;
-function useAudio(url: string) {
-  const ref = useRef<HTMLAudioElement | null>(null);
-  const [on, setOn] = useState(false);
-  const [dur, setDur] = useState(0);
-  const [pos, setPos] = useState(0);
-  useEffect(() => {
-    const a = new Audio();
-    a.preload = "metadata";
-    a.src = url;
-    ref.current = a;
-    a.onloadedmetadata = () => setDur(a.duration);
-    a.ontimeupdate = () => setPos(a.currentTime);
-    a.onpause = () => setOn(false);
-    a.onplay = () => setOn(true);
-    a.onended = () => setPos(0);
-    return () => {
-      a.pause();
-      if (playing === a) playing = null;
-      a.src = "";
-    };
-  }, [url]);
-  const toggle = () => {
-    const a = ref.current;
-    if (!a) return;
-    if (a.paused) {
-      if (playing && playing !== a) playing.pause();
-      playing = a;
-      void a.play().catch(() => toast.error("재생하지 못했어요"));
-    } else a.pause();
-  };
-  const seek = (t: number) => {
-    if (ref.current) ref.current.currentTime = t;
-  };
-  return { on, dur, pos, toggle, seek };
-}
-
 /** 영상 길이 — 첫 화면 정보만 읽는다 */
 function useVideoDuration(url: string, enabled: boolean) {
   const [d, setD] = useState(0);
@@ -240,24 +196,6 @@ function useVideoDuration(url: string, enabled: boolean) {
 }
 
 // ---------------------------------------------------------------- 카드
-
-function Waveform({ seed, played, bars = 34, className }: { seed: string; played: number; bars?: number; className?: string }) {
-  const hs = useMemo(() => {
-    let h = 0;
-    for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-    return Array.from({ length: bars }, (_, i) => {
-      h = (h * 1103515245 + 12345 + i) >>> 0;
-      return 22 + (h % 78);
-    });
-  }, [seed, bars]);
-  return (
-    <div className={cn("flex h-[30px] items-center gap-[2px]", className)}>
-      {hs.map((v, i) => (
-        <i key={i} className="w-[3px] rounded-sm" style={{ height: `${v}%`, background: i / bars < played ? "#fff" : "rgba(255,255,255,0.3)" }} />
-      ))}
-    </div>
-  );
-}
 
 function Visual({ f, kind, live, dur }: { f: LibFile; kind: Kind; live: boolean; dur: number }) {
   if (kind === "video")
@@ -384,31 +322,6 @@ function Slides({ urls }: { urls: string[] }) {
   );
 }
 
-function AudioDetail({ f }: { f: LibFile }) {
-  const a = useAudio(f.fileUrl);
-  return (
-    <div className="flex aspect-video flex-col justify-center gap-4 rounded-xl bg-[#0d0e11] px-5">
-      <div className="flex items-center gap-3">
-        <button type="button" onClick={a.toggle} aria-label={a.on ? "멈춤" : "들어 보기"} className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-[#0a0a0c]">
-          {a.on ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" className="ml-0.5" />}
-        </button>
-        <span className="font-orbitron text-[14px] font-semibold tabular-nums">
-          {fmtDur(a.pos) || "0:00"} <span className="text-white/40">/ {fmtDur(a.dur) || "-"}</span>
-        </span>
-      </div>
-      <div
-        className="cursor-pointer"
-        onClick={(e) => {
-          const r = e.currentTarget.getBoundingClientRect();
-          if (a.dur) a.seek(((e.clientX - r.left) / r.width) * a.dur);
-        }}
-      >
-        <Waveform seed={f.id} played={a.dur ? a.pos / a.dur : 0} bars={48} className="h-10" />
-      </div>
-    </div>
-  );
-}
-
 function Detail({
   f,
   uses,
@@ -454,7 +367,7 @@ function Detail({
       ) : kind === "image" ? (
         <img src={f.fileUrl} alt="" className="aspect-video w-full rounded-xl bg-black object-contain" />
       ) : kind === "audio" ? (
-        <AudioDetail key={f.id} f={f} />
+        <AudioDetail key={f.id} url={f.fileUrl} seed={f.id} />
       ) : (
         <Slides key={f.id} urls={f.urls?.length ? f.urls : [f.fileUrl]} />
       )}
@@ -523,7 +436,8 @@ export default function FileLibrary() {
   const { upload, isUploading, progress } = useFileUpload();
   const { canOperate, isAdmin } = useMe();
   const usage = useUsage();
-  const [kind, setKind] = useState<Kind | "all">("all");
+  const [kind, setKind] = useState<Kind | "all" | "bell">("all");
+  const isBell = kind === "bell";
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<"new" | "name">("new");
   const [selId, setSelId] = useState<string | null>(null);
@@ -582,7 +496,7 @@ export default function FileLibrary() {
     e.preventDefault();
     dragDepth.current = 0;
     setDragging(false);
-    if (!canOperate) return;
+    if (!canOperate || isBell) return;
     if (e.dataTransfer.files?.length) void doUpload(e.dataTransfer.files);
   };
 
@@ -604,7 +518,7 @@ export default function FileLibrary() {
     <div
       className="relative flex w-full flex-col gap-5 md:h-full md:px-[20px]"
       onDragEnter={(e) => {
-        if (!e.dataTransfer.types.includes("Files")) return;
+        if (isBell || !e.dataTransfer.types.includes("Files")) return;
         dragDepth.current += 1;
         setDragging(true);
       }}
@@ -634,12 +548,27 @@ export default function FileLibrary() {
               <small className="font-orbitron text-[11px] text-white/45">{counts[k.key] ?? 0}</small>
             </button>
           ))}
+          <button
+            type="button"
+            aria-pressed={isBell}
+            onClick={() => setKind("bell")}
+            data-tour="files.tabs.bell"
+            className={cn(
+              "flex h-10 items-center gap-1.5 rounded-[11px] border px-3 font-mbc text-sm transition-colors md:h-9",
+              isBell ? "border-[#FF3B3B]/70 bg-[#FF3B3B]/13 text-white" : "border-white/10 bg-white/[0.04] text-white/70 hover:text-white",
+            )}
+          >
+            <BellRing size={14} strokeWidth={2.2} />
+            시보 음원
+          </button>
         </div>
         <div className="ml-auto flex w-full items-center gap-2 max-md:flex-wrap md:w-auto">
           <label className="flex h-10 min-w-0 flex-1 items-center max-md:basis-full gap-2 rounded-[11px] border border-white/10 bg-[#0c0d0f] px-3 md:h-9 md:w-[220px] md:flex-none" data-tour="files.search">
             <Search size={15} className="shrink-0 text-white/40" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="이름으로 찾기" className="min-w-0 flex-1 bg-transparent font-pretendard text-[14px] text-white outline-none placeholder:text-white/35" />
           </label>
+          {!isBell && (
+          <>
           <Select
             value={sort}
             onChange={setSort}
@@ -659,6 +588,8 @@ export default function FileLibrary() {
           >
             {isUploading ? `올리는 중 ${Math.round(progress)}%` : "올리기"}
           </NeonButton>
+          </>
+          )}
           <input
             ref={inputRef}
             type="file"
@@ -673,7 +604,9 @@ export default function FileLibrary() {
         </div>
       </header>
 
-      <div className="grid min-h-0 flex-1 gap-5 md:grid-cols-[minmax(0,1fr)_320px]">
+      {isBell && <BellTracks q={q} />}
+
+      <div className={cn("grid min-h-0 flex-1 gap-5 md:grid-cols-[minmax(0,1fr)_320px]", isBell && "hidden")}>
         <div className="min-h-0 overflow-auto pb-6 [scrollbar-width:thin]">
           {shown.length === 0 ? (
             <EmptyState className="py-20">{down ? SERVER_DOWN : all.length ? "찾는 파일이 없어요" : "파일이 없어요"}</EmptyState>
@@ -695,7 +628,7 @@ export default function FileLibrary() {
       </div>
 
       {/* 폰 — 상세는 아래에서 올라오는 판 */}
-      {selected && (
+      {selected && !isBell && (
         <div className="fixed inset-x-0 bottom-0 z-40 max-h-[85dvh] overflow-auto rounded-t-[22px] border-t border-white/10 bg-[#121214] p-3 shadow-[0_-20px_40px_rgba(0,0,0,0.6)] md:hidden">
           {detail(() => setSelId(null))}
         </div>
