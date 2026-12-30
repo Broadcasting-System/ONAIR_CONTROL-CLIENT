@@ -17,6 +17,7 @@ import EnergyPanel from "@/components/time/EnergyPanel";
 import PageTabs from "@/components/common/PageTabs";
 import SectionHeader from "@/components/common/SectionHeader";
 import EmptyState from "@/components/common/EmptyState";
+import LoadingVeil from "@/components/common/LoadingVeil";
 import { toast } from "@/components/common/Toast";
 import { groupLabel, useTimeGroups } from "@/hooks/useTimeGroups";
 import { SERVER_DOWN } from "@/lib/serverDown";
@@ -266,6 +267,9 @@ export default function TimePage() {
     ) : null;
 
   const thisName = groupLabel(activeGroup);
+  // 불러오기·적용하기·특별 시간표 바꾸기(장비 답까지 몇 초) 동안 표를 어둡게 덮는다
+  const loading = !loaded && !down;
+  const waiting = loading ? "불러오는 중" : busy ? "보내는 중" : switching ? "바꾸는 중" : null;
 
   return (
     <div className="flex w-full flex-col max-md:pb-16 md:h-[calc(100dvh-80px)] md:min-h-[620px]">
@@ -287,7 +291,7 @@ export default function TimePage() {
             after={upcoming?.after ?? null}
             prevAt={upcoming?.prevAt ?? null}
             special={isSpecialActive}
-            className="w-full md:ml-auto md:w-auto"
+            className={cn("w-full md:ml-auto md:w-auto", loading && "invisible")}
           />
         )}
       </header>
@@ -308,6 +312,7 @@ export default function TimePage() {
           liveId={liveGroupId}
           onSelect={selectGroup}
           onRename={renameGroup}
+          veil={waiting && <LoadingVeil label={waiting} />}
           right={
             <SpecialSwitch
               on={isSpecialActive}
@@ -318,7 +323,7 @@ export default function TimePage() {
             />
           }
         >
-          <div inert={busy} className={cn("flex flex-col gap-2.5 transition-opacity md:flex-row md:items-center", busy && "opacity-50")}>
+          <div inert={!!waiting} className="flex flex-col gap-2.5 md:flex-row md:items-center">
             <DaySelector days={DAYS} activeDay={activeDay} today={today} onSelect={selectDay} className="w-full md:w-auto" />
             <div className="flex items-center gap-2 md:ml-auto">
               <SpecialSwitch
@@ -354,10 +359,11 @@ export default function TimePage() {
             </div>
           </div>
 
-          <div inert={busy} className={cn("mt-3 grid min-h-0 flex-1 gap-4 transition-opacity md:mt-3.5 md:grid-cols-[minmax(0,470px)_minmax(0,1fr)]", busy && "opacity-50")}>
+          <div inert={!!waiting} className="mt-3 grid min-h-0 flex-1 gap-4 md:mt-3.5 md:grid-cols-[minmax(0,470px)_minmax(0,1fr)]">
             <BellTimeline
               bells={bells}
               down={down}
+              loading={loading}
               selectedId={currentId}
               changed={changed}
               sections={sections}
@@ -373,7 +379,7 @@ export default function TimePage() {
                 editor
               ) : (
                 <div className="flex flex-1 flex-col items-center justify-center">
-                  <EmptyState>{down ? SERVER_DOWN : bells.length ? "고른 시보가 없어요" : "이 요일은 시보가 없어요"}</EmptyState>
+                  {!loading && <EmptyState>{down ? SERVER_DOWN : bells.length ? "고른 시보가 없어요" : "이 요일은 시보가 없어요"}</EmptyState>}
                 </div>
               )}
             </div>

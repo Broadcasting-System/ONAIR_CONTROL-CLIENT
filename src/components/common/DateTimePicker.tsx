@@ -311,9 +311,11 @@ const parseTime = (s?: string) => {
   return m ? { h: Math.min(23, Number(m[1])), m: Math.min(59, Number(m[2])) } : null;
 };
 
-export function TimePicker({ value, onChange, placeholder = "시간", className, tour, "aria-label": ariaLabel, invalid, disabled }: {
+export function TimePicker({ value, onChange, startNow, placeholder = "시간", className, tour, "aria-label": ariaLabel, invalid, disabled }: {
   value: string;
   onChange: (hhmm: string) => void;
+  /** 빈 칸을 열 때 휠을 지금 시각에 둔다 (없으면 08:00) */
+  startNow?: boolean;
   placeholder?: string;
   className?: string;
   tour?: string;
@@ -328,7 +330,10 @@ export function TimePicker({ value, onChange, placeholder = "시간", className,
     <P.Root
       open={open}
       onOpenChange={(o) => {
-        if (o) setTemp(cur ?? { h: 8, m: 0 });
+        if (o) {
+          const now = new Date();
+          setTemp(cur ?? (startNow ? { h: now.getHours(), m: now.getMinutes() } : { h: 8, m: 0 }));
+        }
         setOpen(o);
       }}
     >

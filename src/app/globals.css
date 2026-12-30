@@ -149,6 +149,15 @@
     animation: none;
   }
 }
+/* 기다리는 동안 덮는 막 (LoadingVeil) */
+@keyframes veilIn {
+  from {
+    opacity: 0;
+  }
+}
+.loading-veil {
+  animation: veilIn 180ms ease-out 150ms backwards;
+}
 /* 등록 화면: 승인 기다리는 동안 흰 이퀄라이저 막대 */
 @keyframes onairEq {
   0%,
